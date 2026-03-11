@@ -8,6 +8,7 @@ import {
   Text,
   ActivityIndicator,
   Animated,
+  Image,
 } from "react-native";
 import { WebView, WebViewNavigation } from "react-native-webview";
 import { Feather } from "@expo/vector-icons";
@@ -84,7 +85,11 @@ export default function HomeScreen() {
         <View style={styles.loadingOverlay}>
           <View style={styles.loaderContainer}>
             <View style={styles.logoMark}>
-              <Feather name="award" size={36} color={theme.gold} />
+              <Image
+                source={require("../assets/images/icon.png")}
+                style={{ width: 56, height: 56, borderRadius: 12 }}
+                resizeMode="contain"
+              />
             </View>
             <ActivityIndicator
               size="large"
