@@ -1,7 +1,8 @@
 {
   "cli": {
     "version": ">= 16.0.0",
-    "appVersionSource": "local"
+    "appVersionSource": "local",
+    "npmClient": "npm"
   },
   "build": {
     "development": {
@@ -24,9 +25,8 @@
   "submit": {
     "production": {
       "ios": {
-        "appleId": "SEU_APPLE_ID@email.com",
-        "ascAppId": "SEU_APP_STORE_CONNECT_APP_ID",
-        "appleTeamId": "SEU_TEAM_ID"
+        "appleId": "marcosgene02@gmail.com",
+        "appleTeamId": "V282WG5M9P"
       }
     }
   }
