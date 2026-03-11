@@ -10,21 +10,18 @@ import {
   Animated,
 } from "react-native";
 import { WebView, WebViewNavigation } from "react-native-webview";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import Colors from "@/constants/colors";
 
-const SITE_URL = "https://calistenapremiada.com";
+const SITE_URL = "https://calisteniapremiada.com";
 const theme = Colors.dark;
 
 export default function HomeScreen() {
   const webViewRef = useRef<WebView>(null);
-  const insets = useSafeAreaInsets();
   const [canGoBack, setCanGoBack] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [currentUrl, setCurrentUrl] = useState(SITE_URL);
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useFocusEffect(
@@ -49,7 +46,6 @@ export default function HomeScreen() {
 
   const handleNavigationStateChange = (navState: WebViewNavigation) => {
     setCanGoBack(navState.canGoBack);
-    setCurrentUrl(navState.url);
   };
 
   const handleLoadStart = () => {
@@ -57,7 +53,7 @@ export default function HomeScreen() {
     setHasError(false);
     Animated.timing(fadeAnim, {
       toValue: 0,
-      duration: 150,
+      duration: 100,
       useNativeDriver: true,
     }).start();
   };
@@ -66,7 +62,7 @@ export default function HomeScreen() {
     setIsLoading(false);
     Animated.timing(fadeAnim, {
       toValue: 1,
-      duration: 300,
+      duration: 350,
       useNativeDriver: true,
     }).start();
   };
@@ -83,30 +79,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      {Platform.OS === "android" && canGoBack && (
-        <View
-          style={[
-            styles.androidHeader,
-            {
-              paddingTop: insets.top,
-              backgroundColor: theme.background,
-            },
-          ]}
-        >
-          <Pressable
-            onPress={() => webViewRef.current?.goBack()}
-            style={({ pressed }) => [
-              styles.backButton,
-              { opacity: pressed ? 0.6 : 1 },
-            ]}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Feather name="arrow-left" size={22} color={theme.text} />
-          </Pressable>
-        </View>
-      )}
-
+    <View style={styles.container}>
       {isLoading && !hasError && (
         <View style={styles.loadingOverlay}>
           <View style={styles.loaderContainer}>
@@ -137,7 +110,10 @@ export default function HomeScreen() {
               onPress={handleReload}
               style={({ pressed }) => [
                 styles.retryButton,
-                { opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
+                {
+                  opacity: pressed ? 0.8 : 1,
+                  transform: [{ scale: pressed ? 0.97 : 1 }],
+                },
               ]}
             >
               <Feather name="refresh-cw" size={16} color="#0A0A0A" />
@@ -158,19 +134,29 @@ export default function HomeScreen() {
             onLoadEnd={handleLoadEnd}
             onError={handleError}
             onHttpError={handleError}
+            // Core features
             javaScriptEnabled={true}
             domStorageEnabled={true}
+            // iOS cookie & session persistence
+            sharedCookiesEnabled={true}
+            // Android cookie persistence
+            thirdPartyCookiesEnabled={true}
+            // iOS swipe back gesture
             allowsBackForwardNavigationGestures={true}
+            // Media
             allowsInlineMediaPlayback={true}
             mediaPlaybackRequiresUserAction={false}
+            // Performance
             startInLoadingState={false}
             renderToHardwareTextureAndroid={true}
             androidLayerType="hardware"
+            // Prevent new windows from breaking in-app flow
             setSupportMultipleWindows={false}
+            // Realistic mobile user agent so the site renders its mobile layout
             userAgent={
               Platform.OS === "ios"
-                ? "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1"
-                : "Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Mobile Safari/537.36"
+                ? "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+                : "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36"
             }
           />
         </Animated.View>
@@ -182,21 +168,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  androidHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 8,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.08)",
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 22,
+    backgroundColor: "#0A0A0A",
   },
   webViewContainer: {
     flex: 1,
