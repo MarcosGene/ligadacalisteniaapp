@@ -6,3 +6,51 @@ id = "_kwMLUf0sFixuCrZs7a6Y"
 uri = "file://attached_assets/screenshot_1242x2688.png"
 type = "image"
 title = "Screenshot sem bordas (1242x2688)"
+
+[[outputs]]
+id = "SNF4X-EeJHXlMfVg2Lmus"
+uri = "file://attached_assets/screenshot_01_1242x2688.png"
+type = "image"
+title = "Screenshot 1 - Login"
+
+[[outputs]]
+id = "KZ4z9BCKHkarUhWqOh-xI"
+uri = "file://attached_assets/screenshot_02_1242x2688.png"
+type = "image"
+title = "Screenshot 2 - Dashboard"
+
+[[outputs]]
+id = "0qLFn8mSOqDo0qmA4zLlw"
+uri = "file://attached_assets/screenshot_03_1242x2688.png"
+type = "image"
+title = "Screenshot 3 - Ranking"
+
+[[outputs]]
+id = "u5-aiqMHAIeWe2-lj5VmT"
+uri = "file://attached_assets/screenshot_04_1242x2688.png"
+type = "image"
+title = "Screenshot 4 - Ranking Feminino"
+
+[[outputs]]
+id = "MDgM7h2yw6h81uiPVJEu6"
+uri = "file://attached_assets/screenshot_05_1242x2688.png"
+type = "image"
+title = "Screenshot 5 - Flexões"
+
+[[outputs]]
+id = "44MQLe_G4X509q5yO2yfq"
+uri = "file://attached_assets/screenshot_06_1242x2688.png"
+type = "image"
+title = "Screenshot 6 - Agachamentos"
+
+[[outputs]]
+id = "P9KcIoLsiBpWV8_bF8BVP"
+uri = "file://attached_assets/screenshot_07_1242x2688.png"
+type = "image"
+title = "Screenshot 7 - Câmera Agachamento"
+
+[[outputs]]
+id = "ObUcsaO70bqqpZnyGrRev"
+uri = "file://attached_assets/screenshot_08_1242x2688.png"
+type = "image"
+title = "Screenshot 8 - Câmera Flexões"
