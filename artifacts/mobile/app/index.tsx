@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback } from "react";
+import React, { useRef, useState, useCallback, useEffect } from "react";
 import {
   StyleSheet,
   View,
@@ -17,13 +17,16 @@ import Colors from "@/constants/colors";
 
 const SITE_URL = "https://calisteniapremiada.com";
 const theme = Colors.dark;
+const AUTO_RETRY_DELAY = 5000;
 
 export default function HomeScreen() {
   const webViewRef = useRef<WebView>(null);
   const [canGoBack, setCanGoBack] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const autoRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -45,6 +48,19 @@ export default function HomeScreen() {
     }, [canGoBack])
   );
 
+  useEffect(() => {
+    return () => {
+      if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
+    };
+  }, []);
+
+  const scheduleAutoRetry = () => {
+    if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
+    autoRetryTimer.current = setTimeout(() => {
+      handleReload();
+    }, AUTO_RETRY_DELAY);
+  };
+
   const handleNavigationStateChange = (navState: WebViewNavigation) => {
     setCanGoBack(navState.canGoBack);
   };
@@ -61,6 +77,8 @@ export default function HomeScreen() {
 
   const handleLoadEnd = () => {
     setIsLoading(false);
+    setRetryCount(0);
+    if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
     Animated.timing(fadeAnim, {
       toValue: 1,
       duration: 350,
@@ -71,11 +89,14 @@ export default function HomeScreen() {
   const handleError = () => {
     setIsLoading(false);
     setHasError(true);
+    scheduleAutoRetry();
   };
 
   const handleReload = () => {
+    if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
     setHasError(false);
     setIsLoading(true);
+    setRetryCount((c) => c + 1);
     webViewRef.current?.reload();
   };
 
@@ -124,48 +145,50 @@ export default function HomeScreen() {
               <Feather name="refresh-cw" size={16} color="#0A0A0A" />
               <Text style={styles.retryButtonText}>Tentar novamente</Text>
             </Pressable>
+            {retryCount > 0 && (
+              <Text style={styles.retryHint}>
+                Tentativa {retryCount} • Reconectando automaticamente...
+              </Text>
+            )}
           </View>
         </View>
       )}
 
-      {!hasError && (
-        <Animated.View style={[styles.webViewContainer, { opacity: fadeAnim }]}>
-          <WebView
-            ref={webViewRef}
-            source={{ uri: SITE_URL }}
-            style={styles.webView}
-            onNavigationStateChange={handleNavigationStateChange}
-            onLoadStart={handleLoadStart}
-            onLoadEnd={handleLoadEnd}
-            onError={handleError}
-            onHttpError={handleError}
-            // Core features
-            javaScriptEnabled={true}
-            domStorageEnabled={true}
-            // iOS cookie & session persistence
-            sharedCookiesEnabled={true}
-            // Android cookie persistence
-            thirdPartyCookiesEnabled={true}
-            // iOS swipe back gesture
-            allowsBackForwardNavigationGestures={true}
-            // Media
-            allowsInlineMediaPlayback={true}
-            mediaPlaybackRequiresUserAction={false}
-            // Performance
-            startInLoadingState={false}
-            renderToHardwareTextureAndroid={true}
-            androidLayerType="hardware"
-            // Prevent new windows from breaking in-app flow
-            setSupportMultipleWindows={false}
-            // Realistic mobile user agent so the site renders its mobile layout
-            userAgent={
-              Platform.OS === "ios"
-                ? "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
-                : "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36"
-            }
-          />
-        </Animated.View>
-      )}
+      <Animated.View
+        style={[
+          styles.webViewContainer,
+          { opacity: fadeAnim, display: hasError ? "none" : "flex" },
+        ]}
+      >
+        <WebView
+          ref={webViewRef}
+          source={{ uri: SITE_URL }}
+          style={styles.webView}
+          onNavigationStateChange={handleNavigationStateChange}
+          onLoadStart={handleLoadStart}
+          onLoadEnd={handleLoadEnd}
+          onError={handleError}
+          onHttpError={handleError}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
+          sharedCookiesEnabled={true}
+          thirdPartyCookiesEnabled={true}
+          allowsBackForwardNavigationGestures={true}
+          allowsInlineMediaPlayback={true}
+          mediaPlaybackRequiresUserAction={false}
+          startInLoadingState={false}
+          renderToHardwareTextureAndroid={true}
+          androidLayerType="hardware"
+          setSupportMultipleWindows={false}
+          cacheEnabled={true}
+          cacheMode="LOAD_DEFAULT"
+          userAgent={
+            Platform.OS === "ios"
+              ? "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+              : "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+          }
+        />
+      </Animated.View>
     </View>
   );
 }
@@ -262,5 +285,11 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#0A0A0A",
     fontFamily: "Inter_600SemiBold",
+  },
+  retryHint: {
+    fontSize: 12,
+    color: "rgba(255,255,255,0.3)",
+    fontFamily: "Inter_400Regular",
+    textAlign: "center",
   },
 });
