@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "com.calisteniapremiada.app",
-      "versionCode": 10037,
+      "versionCode": 10200,
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.CAMERA",

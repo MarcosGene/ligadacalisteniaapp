@@ -15,9 +15,12 @@
       }
     },
     "production": {
-      "autoIncrement": true,
       "ios": {
+        "autoIncrement": true,
         "resourceClass": "m-medium"
+      },
+      "android": {
+        "autoIncrement": false
       }
     }
   },
