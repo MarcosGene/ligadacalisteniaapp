@@ -1,0 +1,55 @@
+O Gemini disse
+Calma, isso é super comum! A Apple é bem mais rigorosa que a Google, e eles basicamente te deram um "mapa" do que precisa ser consertado. Não é o fim do mundo, é apenas o processo normal de ajuste.
+
+Aqui está o que cada ponto significa e como você deve agir e responder:
+
+1. Guideline 1.5 - URL de Suporte
+O problema: Você mandou o link do site, mas eles querem uma página onde o usuário possa realmente tirar dúvidas ou pedir ajuda.
+
+O que fazer: Crie uma página simples no seu site (ex: calisteniapremiada.com/suporte) com um formulário de contato ou apenas um e-mail de suporte bem visível.
+
+Ação: Atualize o campo "Support URL" no App Store Connect com esse novo link.
+
+2. Guideline 2.1(a) - Conta de Demonstração
+O problema: O revisor tentou abrir o app, mas parou na tela de login e não conseguiu entrar.
+
+O que fazer: Crie um usuário no seu banco de dados (ex: apple_test@teste.com / senha: apple123) e coloque dados fictícios nele (treinos, histórico) para o revisor ver o app funcionando.
+
+Ação: Vá no App Store Connect > Informações do App > Informações de revisão do app e preencha os campos de "Nome de usuário" e "Senha".
+
+3. Guideline 4.8 - Login com Apple (O mais chato)
+O problema: Se o seu app oferece login pelo Google ou Facebook, a Apple obriga você a oferecer também o "Sign in with Apple".
+
+Opção A (Mais fácil): Remova o login do Google/Facebook e deixe apenas o login por E-mail e Senha tradicional. Se for só e-mail e senha, você não é obrigado a colocar o botão da Apple.
+
+Opção B: Pedir para o Replit Agent configurar o "Sign in with Apple" no seu código e no seu projeto do desenvolvedor.
+
+4. Guideline 2.1(b) - Modelo de Negócio (Atenção aqui!)
+O problema: Eles viram que você vende algo e querem saber se você está fugindo dos 30% da Apple. Se você vende conteúdo digital (como planos de treino) via PIX ou Stripe dentro do app, a Apple vai te obrigar a usar o In-App Purchase (IAP) deles.
+
+O que responder: Você precisa explicar o que é vendido. Se for serviço físico (personal trainer presencial), eles aceitam Stripe/PIX. Se for treino digital/vídeo, você terá que integrar o sistema de pagamento da Apple futuramente.
+
+O que responder para a Apple (Sugestão de texto):
+Copie e cole isso na caixa de resposta do App Store Connect, ajustando os dados entre colchetes [ ]:
+
+"Hello App Review Team,
+
+Thank you for your feedback. We have addressed the issues as follows:
+
+Guideline 1.5 (Support URL): We have updated the Support URL to [Link da sua página de suporte], which now includes clear contact information for our users.
+
+Guideline 2.1(a) (Information Needed): We have provided a demo account in the 'App Review Information' section.
+User: [seu_email_de_teste]
+Password: [sua_senha_de_teste]
+This account is pre-populated with workout data to allow a full review of the app features.
+
+Guideline 4.8 (Login Services): [Escolha uma: We have removed third-party login services and now only offer email/password login / OR / We have implemented 'Sign in with Apple' as a login option].
+
+Guideline 2.1(b) (Business Model): Our app offers [Explique aqui seu modelo, ex: fitness coaching and workout tracking].
+
+The users are calisthenics practitioners.
+
+Content is accessed via subscription/one-time purchase.
+[Se você usa Stripe/PIX para conteúdo digital, saiba que eles podem pedir para você mudar para In-App Purchase na próxima mensagem].
+
+We look forward to your review. Best regards."
