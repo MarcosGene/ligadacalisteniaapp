@@ -28,6 +28,7 @@ export default function HomeScreen() {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const autoRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadTimeoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const androidTimerStarted = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -75,12 +76,15 @@ export default function HomeScreen() {
       duration: 100,
       useNativeDriver: true,
     }).start();
-    if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
     if (Platform.OS === "android") {
-      loadTimeoutTimer.current = setTimeout(() => {
-        finishLoading();
-      }, 4000);
+      if (!androidTimerStarted.current) {
+        androidTimerStarted.current = true;
+        loadTimeoutTimer.current = setTimeout(() => {
+          finishLoading();
+        }, 6000);
+      }
     } else {
+      if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
       loadTimeoutTimer.current = setTimeout(() => {
         setIsLoading(false);
         setHasError(true);
@@ -92,6 +96,7 @@ export default function HomeScreen() {
   const finishLoading = () => {
     setIsLoading(false);
     setRetryCount(0);
+    androidTimerStarted.current = false;
     if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
     Animated.timing(fadeAnim, {
@@ -117,6 +122,8 @@ export default function HomeScreen() {
 
   const handleReload = () => {
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
+    if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
+    androidTimerStarted.current = false;
     setHasError(false);
     setIsLoading(true);
     setRetryCount((c) => c + 1);
@@ -198,8 +205,7 @@ export default function HomeScreen() {
           allowsInlineMediaPlayback={true}
           mediaPlaybackRequiresUserAction={false}
           startInLoadingState={false}
-          renderToHardwareTextureAndroid={true}
-          androidLayerType="software"
+          androidLayerType="hardware"
           setSupportMultipleWindows={false}
           originWhitelist={["*"]}
           mixedContentMode="always"

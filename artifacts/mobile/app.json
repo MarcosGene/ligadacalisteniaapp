@@ -19,6 +19,8 @@
     },
     "android": {
       "package": "com.calisteniapremiada.app",
+      "permissions": ["android.permission.INTERNET"],
+      "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#0A0A0A"
