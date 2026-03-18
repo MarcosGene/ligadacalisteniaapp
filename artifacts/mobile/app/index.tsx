@@ -83,7 +83,7 @@ export default function HomeScreen() {
     }, 20000);
   };
 
-  const handleLoadEnd = () => {
+  const finishLoading = () => {
     setIsLoading(false);
     setRetryCount(0);
     if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
@@ -94,6 +94,9 @@ export default function HomeScreen() {
       useNativeDriver: true,
     }).start();
   };
+
+  const handleLoadEnd = () => finishLoading();
+  const handleLoad = () => finishLoading();
 
   const handleError = () => {
     setIsLoading(false);
@@ -163,18 +166,15 @@ export default function HomeScreen() {
         </View>
       )}
 
-      <Animated.View
-        style={[
-          styles.webViewContainer,
-          { opacity: fadeAnim, display: hasError ? "none" : "flex" },
-        ]}
-      >
+      <View style={[styles.webViewContainer, { display: hasError ? "none" : "flex" }]}>
+      <Animated.View style={[{ flex: 1 }, { opacity: fadeAnim }]}>
         <WebView
           ref={webViewRef}
           source={{ uri: SITE_URL }}
           style={styles.webView}
           onNavigationStateChange={handleNavigationStateChange}
           onLoadStart={handleLoadStart}
+          onLoad={handleLoad}
           onLoadEnd={handleLoadEnd}
           onError={handleError}
           onHttpError={handleError}
@@ -232,6 +232,7 @@ export default function HomeScreen() {
           }
         />
       </Animated.View>
+      </View>
     </View>
   );
 }
