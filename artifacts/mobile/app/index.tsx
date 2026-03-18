@@ -182,6 +182,37 @@ export default function HomeScreen() {
           setSupportMultipleWindows={false}
           cacheEnabled={true}
           cacheMode="LOAD_DEFAULT"
+          injectedJavaScript={`
+            (function() {
+              function hidePWAPrompts() {
+                var selectors = [
+                  '[class*="install"]',
+                  '[class*="pwa"]',
+                  '[class*="add-to-home"]',
+                  '[id*="install"]',
+                  '[id*="pwa"]',
+                  '[id*="add-to-home"]',
+                  '[class*="banner"]',
+                  '[class*="prompt"]'
+                ];
+                selectors.forEach(function(sel) {
+                  try {
+                    document.querySelectorAll(sel).forEach(function(el) {
+                      var text = (el.innerText || '').toLowerCase();
+                      if (text.includes('instalar') || text.includes('install') || text.includes('adicionar') || text.includes('add to home')) {
+                        el.style.display = 'none';
+                      }
+                    });
+                  } catch(e) {}
+                });
+              }
+              hidePWAPrompts();
+              window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); });
+              var observer = new MutationObserver(hidePWAPrompts);
+              observer.observe(document.body, { childList: true, subtree: true });
+            })();
+            true;
+          `}
           userAgent={
             Platform.OS === "ios"
               ? "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
