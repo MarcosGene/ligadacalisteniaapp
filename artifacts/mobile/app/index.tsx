@@ -97,6 +97,11 @@ export default function HomeScreen() {
 
   const handleLoadEnd = () => finishLoading();
   const handleLoad = () => finishLoading();
+  const handleLoadProgress = ({ nativeEvent }: { nativeEvent: { progress: number } }) => {
+    if (nativeEvent.progress >= 1) {
+      finishLoading();
+    }
+  };
 
   const handleError = () => {
     setIsLoading(false);
@@ -176,6 +181,7 @@ export default function HomeScreen() {
           onLoadStart={handleLoadStart}
           onLoad={handleLoad}
           onLoadEnd={handleLoadEnd}
+          onLoadProgress={handleLoadProgress}
           onError={handleError}
           onHttpError={handleError}
           javaScriptEnabled={true}
