@@ -134,6 +134,10 @@ export default function HomeScreen() {
     console.log('[WebView][JS]', event.nativeEvent.data);
   };
 
+  const handlePermissionRequest = (request: any) => {
+    request.grant(request.resources);
+  };
+
   const handleReload = () => {
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
     if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
@@ -212,6 +216,7 @@ export default function HomeScreen() {
           onError={handleError}
           onHttpError={handleHttpError}
           onMessage={handleMessage}
+          onPermissionRequest={handlePermissionRequest}
           javaScriptEnabled={true}
           domStorageEnabled={true}
           sharedCookiesEnabled={true}
