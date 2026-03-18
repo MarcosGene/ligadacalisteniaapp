@@ -76,11 +76,17 @@ export default function HomeScreen() {
       useNativeDriver: true,
     }).start();
     if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
-    loadTimeoutTimer.current = setTimeout(() => {
-      setIsLoading(false);
-      setHasError(true);
-      scheduleAutoRetry();
-    }, 20000);
+    if (Platform.OS === "android") {
+      loadTimeoutTimer.current = setTimeout(() => {
+        finishLoading();
+      }, 4000);
+    } else {
+      loadTimeoutTimer.current = setTimeout(() => {
+        setIsLoading(false);
+        setHasError(true);
+        scheduleAutoRetry();
+      }, 20000);
+    }
   };
 
   const finishLoading = () => {
