@@ -187,8 +187,11 @@ export default function HomeScreen() {
           mediaPlaybackRequiresUserAction={false}
           startInLoadingState={false}
           renderToHardwareTextureAndroid={true}
-          androidLayerType="hardware"
+          androidLayerType="software"
           setSupportMultipleWindows={false}
+          originWhitelist={["*"]}
+          mixedContentMode="always"
+          allowUniversalAccessFromFileURLs={true}
           cacheEnabled={true}
           cacheMode="LOAD_DEFAULT"
           injectedJavaScript={`
