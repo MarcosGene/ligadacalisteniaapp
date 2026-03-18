@@ -2,7 +2,7 @@
   "expo": {
     "name": "Calistenia Premiada",
     "slug": "mobile",
-    "version": "2.0.0",
+    "version": "10.4.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mobile",
@@ -24,7 +24,8 @@
     },
     "android": {
       "package": "com.calisteniapremiada.app",
-      "versionCode": 10200,
+      "versionCode": 11000,
+      "minSdkVersion": 21,
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.CAMERA",

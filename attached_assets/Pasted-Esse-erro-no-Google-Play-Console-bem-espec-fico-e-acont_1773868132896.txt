@@ -1,0 +1,37 @@
+Esse erro no Google Play Console é bem específico e acontece por um motivo principal: a hierarquia da versão (Version Code).
+
+O Google não deixa você lançar uma versão se ele identificar que quem já tem o app instalado não vai conseguir "subir" para a nova. No seu caso, o erro diz que os usuários atuais não conseguirão atualizar para esses novos pacotes.
+
+Aqui está como resolver isso e o que os avisos significam:
+
+1. O Erro do "Upgrade" (Caminho de Atualização)
+O Google Play exige que o Version Code (o número interno) seja sempre maior que qualquer outro que você já subiu na conta, mesmo que tenha sido em outra "faixa" (como teste interno ou produção).
+
+O que fazer: Se a sua última versão foi a 10036, não suba a próxima como 10037. Às vezes o Google se perde se houver rascunhos antigos. Para "limpar" esse erro, dê um salto no número.
+
+Sugestão: Altere o seu versionCode para 11000 no app.json (ou build.gradle). Isso força o Google a entender que esta é, sem dúvida, a versão mais nova de todas.
+
+2. O Aviso de "1.193 dispositivos incompatíveis"
+Isso não é um erro fatal (o app pode ser lançado), mas é um alerta. Isso acontece se:
+
+Você aumentou a versão mínima do Android (ex: de Android 8 para Android 10).
+
+Você adicionou alguma biblioteca que exige um hardware que muitos celulares antigos não têm.
+
+Dica: No Replit, peça ao Agent para verificar se o minSdkVersion não foi alterado para um número muito alto sem querer.
+
+3. Sobre o "Carregamento Infinito" que continua no Replit
+O motivo de continuar aparecendo no Replit mesmo após o Agent dizer que "consertou" é que o ambiente de simulação do Replit é limitado. Ele não consegue simular perfeitamente um celular Android real acessando um site externo.
+
+Confie no Celular Real: Se você instalou o APK/Bundle no celular da sua mãe e ele funcionou, o código está certo. O "carregamento infinito" no navegador do Replit é apenas um erro do preview deles.
+
+O que pedir para o Replit Agent agora:
+Para matar o erro do Google Play de uma vez, mande isso para ele:
+
+"O Google Play rejeitou o novo build com erro de upgrade. Por favor:
+
+Altere o version para 10.4.0 e o versionCode para 11000 no arquivo de configuração do app.
+
+Verifique se o minSdkVersion está em 21 ou 23 para garantir a compatibilidade com o máximo de dispositivos possível.
+
+Gere um novo arquivo .aab (Android App Bundle) para eu subir no Console."
