@@ -1,0 +1,72 @@
+AppleHoje às 15:14
+Hello,
+
+Thank you for your resubmission. Upon further review, we identified additional issues that need your attention. See below for more information.
+
+If you have any questions, we are here to help. Reply to this message in App Store Connect and let us know.
+
+Review Environment
+Submission ID: cb3ba9a4-590c-4fb3-ad6d-b7ad2034ee0c
+Review date: March 18, 2026
+Review Device: iPhone 17 Pro Max and iPad Air 11-inch (M3)
+Version reviewed: 1.0
+
+Guideline 4.8 - Design - Login Services
+
+Issue Description
+
+The app uses a third-party login service, but does not appear to offer as an equivalent login option another login service with all of the following features:
+
+- The login option limits data collection to the user’s name and email address.
+- The login option allows users to keep their email address private from all parties as part of setting up their account.
+- The login option does not collect interactions with the app for advertising purposes without consent. 
+
+Next Steps
+
+Revise the app to offer as an equivalent login option another login service that meets all of the above requirements.
+
+If the app already includes another login service that meets all of the above requirements, reply to App Review in App Store Connect, identify which login service meets all of the requirements, and explain why it meets all of the requirements.
+
+Note that Sign in with Apple is a login service that meets all the requirements specified in guideline 4.8.
+
+Additionally, it would be appropriate to update the screenshots in the app's metadata to accurately reflect the revised app once another login service has been implemented.
+
+Resources
+
+Learn about Sign in with Apple.
+Guideline 1.5 - Safety
+Issue Description
+
+The Support URL provided in App Store Connect, https://calisteniapremiada.com/contato, is currently still not functional and/or displays an error. 
+
+Next Steps
+
+Update the specified Support URL to direct users to a functional webpage with support information.
+
+Guideline 2.1(a) - Information Needed
+
+We are unable to successfully access all or part of the app. In order to continue the review, we need to have a way to verify all app features and functionality for all account types. Typically this is done by providing a demo account that has access to all features and functionality in the app.
+
+Additionally, make sure the demo accounts you provide include pre-populated content so that we can verify all the features in the app.
+
+Next Steps
+
+To resolve this issue, provide a user name and password in the App Review Information section of App Store Connect. It is also acceptable to include a demonstration mode that exhibits the app’s full features and functionality. Note that providing a demo video showing the app in use is not sufficient to continue the review.
+
+Resources
+
+- To learn more about providing information in App Store Connect, see App Store Connect Help.
+- Learn more about app completeness requirements in guideline 2.1(a).
+Guideline 2.1(b) - Information Needed
+
+We have started our review, but we need additional information to continue. Specifically, it appears the app may access or include paid digital content or services, and we want to understand your business model before completing our review. 
+
+Next Steps
+
+Please review the following questions and provide as much detailed information about your business model as you can.
+
+1. Who are the users that will use the paid content, subscriptions, and features in the app?
+2. Where can users purchase the content, subscriptions, and features that can be accessed in the app?
+3. What specific types of previously purchased content, subscriptions, and features can a user access in the app?
+4. What paid content, subscriptions, or features are unlocked within the app that do not use In-App Purchase?
+5. Can users purchase physical goods or services together with digital content in your app? If so, please describe how the physical and digital content are connected and why you bundle them together in a single purchase.
