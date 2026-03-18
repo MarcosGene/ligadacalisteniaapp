@@ -1,0 +1,27 @@
+O Gemini disse
+Isso é frustrante demais! O Agent diz que resolveu, mas a tela continua girando. Tem uma explicação técnica bem comum para o porquê de o Simulador do Replit continuar carregando infinito, mesmo que o código esteja certo:
+
+O Problema do "Simulador" vs. "Celular Real"
+O simulador que você vê no navegador (dentro do Replit) não é um celular de verdade; ele é uma página web tentando fingir que é um Android.
+
+Bloqueio de Segurança (CORS): Muitas vezes, o site calisteniapremiada.com tem travas de segurança que impedem que ele seja aberto "dentro" de outra página (que é como o simulador do Replit funciona). No celular real, essa trava não existe.
+
+Erro de Cache do Preview: O simulador do Replit às vezes "trava" em um estado de erro e não atualiza as mudanças do código do Agent de primeira.
+
+Como ter certeza se funcionou?
+Não confie 100% no preview do Replit para testar WebView. O teste definitivo é o Expo Go:
+
+Pegue um celular Android real.
+
+Abra o Expo Go e escaneie o QR Code que aparece no canto direito do Replit.
+
+Se no celular carregar após os 6 segundos que o Agent configurou, então está resolvido e o problema era só o simulador.
+
+Se você quiser que o Agent investigue o "porquê" do erro agora:
+Para ele parar de dar desculpas e te mostrar o erro real, mande este prompt para ele:
+
+Prompt para o Agent:
+"O preview no Android continua em carregamento infinito. Eu preciso ver o erro real. Adicione um console log dentro da prop onError e onHttpError da WebView para imprimir no terminal exatamente o que está acontecendo (código do erro e descrição). Além disso, verifique se o site calisteniapremiada.com possui cabeçalhos 'X-Frame-Options' ou 'Content-Security-Policy' que podem estar impedindo o carregamento no simulador."
+
+O que fazer se for o celular da sua mãe:
+Como o Agent mencionou no print o "celular da sua mãe", se você testou lá e também não funcionou, me avise. Se no celular dela funcionou, pode ignorar o preview do Replit, pois ele é bugado para sites externos!

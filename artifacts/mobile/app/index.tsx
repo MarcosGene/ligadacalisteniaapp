@@ -114,10 +114,24 @@ export default function HomeScreen() {
     }
   };
 
-  const handleError = () => {
+  const handleError = (syntheticEvent: any) => {
+    const { nativeEvent } = syntheticEvent;
+    console.warn('[WebView] onError:', JSON.stringify(nativeEvent));
     setIsLoading(false);
     setHasError(true);
     scheduleAutoRetry();
+  };
+
+  const handleHttpError = (syntheticEvent: any) => {
+    const { nativeEvent } = syntheticEvent;
+    console.warn('[WebView] onHttpError:', nativeEvent.statusCode, nativeEvent.url);
+    setIsLoading(false);
+    setHasError(true);
+    scheduleAutoRetry();
+  };
+
+  const handleMessage = (event: any) => {
+    console.log('[WebView][JS]', event.nativeEvent.data);
   };
 
   const handleReload = () => {
@@ -196,7 +210,8 @@ export default function HomeScreen() {
           onLoadEnd={handleLoadEnd}
           onLoadProgress={handleLoadProgress}
           onError={handleError}
-          onHttpError={handleError}
+          onHttpError={handleHttpError}
+          onMessage={handleMessage}
           javaScriptEnabled={true}
           domStorageEnabled={true}
           sharedCookiesEnabled={true}
@@ -214,6 +229,9 @@ export default function HomeScreen() {
           cacheMode="LOAD_DEFAULT"
           injectedJavaScript={`
             (function() {
+              window.onerror = function(msg, src, line, col, err) {
+                try { window.ReactNativeWebView.postMessage('ERROR:' + msg + ' at ' + src + ':' + line); } catch(e) {}
+              };
               function hidePWAPrompts() {
                 var selectors = [
                   '[class*="install"]',
