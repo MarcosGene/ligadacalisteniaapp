@@ -27,6 +27,7 @@ export default function HomeScreen() {
   const [retryCount, setRetryCount] = useState(0);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const autoRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loadTimeoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -51,6 +52,7 @@ export default function HomeScreen() {
   useEffect(() => {
     return () => {
       if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
+      if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
     };
   }, []);
 
@@ -73,11 +75,18 @@ export default function HomeScreen() {
       duration: 100,
       useNativeDriver: true,
     }).start();
+    if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
+    loadTimeoutTimer.current = setTimeout(() => {
+      setIsLoading(false);
+      setHasError(true);
+      scheduleAutoRetry();
+    }, 20000);
   };
 
   const handleLoadEnd = () => {
     setIsLoading(false);
     setRetryCount(0);
+    if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
     Animated.timing(fadeAnim, {
       toValue: 1,
