@@ -236,6 +236,7 @@ export default function HomeScreen() {
             allowsBackForwardNavigationGestures={true}
             allowsInlineMediaPlayback={true}
             mediaPlaybackRequiresUserAction={false}
+            mediaCapturePermissionGrantType="grant"
             startInLoadingState={false}
             androidLayerType="hardware"
             setSupportMultipleWindows={false}

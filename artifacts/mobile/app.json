@@ -16,7 +16,9 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.calisteniapremiada.app",
+      "buildNumber": "3",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "Necesário para funcionalidades de câmera do Calistenia Premiada.",
         "NSMicrophoneUsageDescription": "Necesário para funcionalidades de áudio do Calistenia Premiada.",
         "NSPhotoLibraryUsageDescription": "Necesário para acessar fotos no Calistenia Premiada."
