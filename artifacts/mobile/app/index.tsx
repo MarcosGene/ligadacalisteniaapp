@@ -80,9 +80,8 @@ export default function HomeScreen() {
   };
 
   const handleLoadStart = () => {
-    setIsLoading(true);
     setHasError(false);
-    if (Platform.OS === "ios") {
+    if (Platform.OS === "ios" && !loadingDone.current) {
       if (iosLoadTimer.current) clearTimeout(iosLoadTimer.current);
       iosLoadTimer.current = setTimeout(() => {
         setIsLoading(false);
@@ -93,7 +92,6 @@ export default function HomeScreen() {
   };
 
   const finishLoading = () => {
-    if (loadingDone.current && Platform.OS === "android") return;
     loadingDone.current = true;
     setIsLoading(false);
     setHasError(false);
@@ -147,6 +145,7 @@ export default function HomeScreen() {
   const handleReload = () => {
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
     if (iosLoadTimer.current) clearTimeout(iosLoadTimer.current);
+    loadingDone.current = false;
     setHasError(false);
     setIsLoading(true);
     setRetryCount((c) => c + 1);
