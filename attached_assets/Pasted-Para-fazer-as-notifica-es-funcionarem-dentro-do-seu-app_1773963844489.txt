@@ -1,0 +1,78 @@
+Para fazer as notificações funcionarem dentro do seu app nativo (o "wrapper" do Expo), você precisa mudar a estratégia: em vez de usar a Web Push API (que o navegador gerencia), você usará as Notificações Nativas do dispositivo através do Expo.
+
+O segredo está em criar uma "ponte" entre o seu site (que roda dentro do WebView) e o código nativo do Expo.
+
+Aqui está o roteiro do que você precisa implementar:
+
+1. Configuração no App (Expo)
+Você precisará instalar as bibliotecas necessárias para lidar com permissões e tokens nativos.
+
+Instalação: npx expo install expo-notifications expo-device
+
+Código: No seu arquivo principal do Expo (ex: App.js), você deve solicitar a permissão e capturar o Expo Push Token.
+
+JavaScript
+// Exemplo simplificado no App.js
+import * as Notifications from 'expo-notifications';
+import { WebView } from 'react-native-webview';
+
+// Configura como as notificações aparecem com o app aberto
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
+export default function App() {
+  const webViewRef = useRef(null);
+
+  useEffect(() => {
+    registerForPushNotificationsAsync().then(token => {
+      // Envia o token para o seu site dentro do WebView
+      if (token && webViewRef.current) {
+        const script = `window.setNativePushToken("${token}");`;
+        webViewRef.current.injectJavaScript(script);
+      }
+    });
+  }, []);
+
+  return (
+    <WebView 
+      ref={webViewRef}
+      source={{ uri: 'https://seusite.com' }} 
+    />
+  );
+}
+2. Configuração no seu Site (Web)
+O seu site precisa estar preparado para receber esse token do app nativo e salvá-lo no seu banco de dados (associado ao usuário).
+
+Crie uma função global (como window.setNativePushToken) que o WebView chamará assim que o app abrir.
+
+Lógica de Detecção: Se o site detectar que está rodando dentro do app (você pode verificar o userAgent), ele ignora a solicitação de Web Push padrão e usa o token enviado pelo Expo.
+
+3. O Envio (Backend)
+Atualmente, seu servidor provavelmente tenta enviar notificações usando o protocolo Web Push. Para o app nativo:
+
+Você enviará a notificação para o serviço de push do Expo (https://exp.host/--/api/v2/push/send).
+
+O Expo se encarrega de entregar para a Apple (APNs) ou Google (FCM).
+
+4. Requisitos para iOS (App Store)
+Como você está publicando na App Store, existem passos extras obrigatórios:
+
+Identifier: No portal do Apple Developer, seu App ID precisa ter a "Capability" de Push Notifications ativada.
+
+Chaves: Você precisará gerar um arquivo .p8 (Apple Push Notification service Key) e subir no dashboard do Expo (eas credentials).
+
+EAS Build: Notificações nativas não funcionam no Expo Go da mesma forma que em produção; você precisará testar usando um "Development Build".
+
+Resumo do fluxo de trabalho:
+App nativo pede permissão e gera um Token.
+
+App nativo injeta esse Token no WebView.
+
+Seu Site recebe o Token e envia para o seu Backend.
+
+Seu Backend usa o SDK do Expo para enviar as mensagens.
