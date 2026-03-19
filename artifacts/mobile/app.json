@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "com.calisteniapremiada.app",
-      "versionCode": 11000,
+      "versionCode": 11002,
       "minSdkVersion": 21,
       "permissions": [
         "android.permission.INTERNET",

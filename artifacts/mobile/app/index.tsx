@@ -7,7 +7,6 @@ import {
   Pressable,
   Text,
   ActivityIndicator,
-  Animated,
   Image,
 } from "react-native";
 import { WebView, WebViewNavigation } from "react-native-webview";
@@ -25,7 +24,6 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
   const autoRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadTimeoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const androidTimerStarted = useRef(false);
@@ -71,17 +69,12 @@ export default function HomeScreen() {
   const handleLoadStart = () => {
     setIsLoading(true);
     setHasError(false);
-    Animated.timing(fadeAnim, {
-      toValue: 0,
-      duration: 100,
-      useNativeDriver: true,
-    }).start();
     if (Platform.OS === "android") {
       if (!androidTimerStarted.current) {
         androidTimerStarted.current = true;
         loadTimeoutTimer.current = setTimeout(() => {
           finishLoading();
-        }, 6000);
+        }, 3000);
       }
     } else {
       if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
@@ -99,11 +92,6 @@ export default function HomeScreen() {
     androidTimerStarted.current = false;
     if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 350,
-      useNativeDriver: true,
-    }).start();
   };
 
   const handleLoadEnd = () => finishLoading();
@@ -203,7 +191,7 @@ export default function HomeScreen() {
       )}
 
       <View style={[styles.webViewContainer, { display: hasError ? "none" : "flex" }]}>
-      <Animated.View style={[{ flex: 1 }, { opacity: fadeAnim }]}>
+      <View style={{ flex: 1 }}>
         <WebView
           ref={webViewRef}
           source={{ uri: SITE_URL }}
@@ -272,7 +260,7 @@ export default function HomeScreen() {
               : "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
           }
         />
-      </Animated.View>
+      </View>
       </View>
     </View>
   );
