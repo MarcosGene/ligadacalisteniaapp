@@ -14,6 +14,16 @@ import { WebView, WebViewNavigation } from "react-native-webview";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import Colors from "@/constants/colors";
+import * as Notifications from "expo-notifications";
+import * as Device from "expo-device";
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
 
 const SITE_URL = "https://calisteniapremiada.com";
 const theme = Colors.dark;
@@ -33,15 +43,41 @@ export default function HomeScreen() {
   const loadingDone = useRef(false);
 
   const registerForPushNotifications = async () => {
+    if (!Device.isDevice) return;
     if (Platform.OS === "android") {
       try {
         await PermissionsAndroid.request(
           PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS as any
         );
-      } catch (e) {
-        // POST_NOTIFICATIONS only needed on Android 13+
-      }
+        await Notifications.setNotificationChannelAsync("default", {
+          name: "default",
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250],
+        });
+      } catch (e) {}
     }
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+    if (existingStatus !== "granted") {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+    if (finalStatus !== "granted") return;
+    try {
+      const tokenData = await Notifications.getExpoPushTokenAsync();
+      const token = tokenData.data;
+      if (token && webViewRef.current) {
+        const script = `
+          if (typeof window.setNativePushToken === 'function') {
+            window.setNativePushToken(${JSON.stringify(token)});
+          } else {
+            window.__nativePushToken = ${JSON.stringify(token)};
+          }
+          true;
+        `;
+        webViewRef.current.injectJavaScript(script);
+      }
+    } catch (e) {}
   };
 
   const startAndroidMaxTimer = () => {

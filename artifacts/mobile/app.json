@@ -52,7 +52,14 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#D4A843"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
