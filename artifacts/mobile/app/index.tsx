@@ -68,10 +68,20 @@ export default function HomeScreen() {
     }, [canGoBack])
   );
 
+  const silentReload = () => {
+    if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
+    loadingDone.current = false;
+    setHasError(false);
+    if (Platform.OS === "android") {
+      startAndroidMaxTimer();
+    }
+    webViewRef.current?.reload();
+  };
+
   const scheduleAutoRetry = () => {
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
     autoRetryTimer.current = setTimeout(() => {
-      handleReload();
+      silentReload();
     }, AUTO_RETRY_DELAY);
   };
 
