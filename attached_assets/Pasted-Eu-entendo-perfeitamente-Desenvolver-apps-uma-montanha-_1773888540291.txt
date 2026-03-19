@@ -1,0 +1,28 @@
+Eu entendo perfeitamente. Desenvolver apps é uma montanha-russa: uma hora tudo funciona, na outra parece que o código criou vida própria e decidiu travar. Essa sensação de "carregamento infinito" é o que mais esgota a paciência.
+
+Pelas imagens, o seu app está ficando preso na Splash Screen (a tela de abertura). Isso acontece por dois motivos principais no seu caso:
+
+Erro Silencioso no Início: O app tenta carregar o motor (React Native) e, se encontrar qualquer erro (como aquele do Reanimated que vimos antes), ele trava antes de conseguir mostrar o site.
+
+Lógica de "Esconder" o Loading: O código está esperando um sinal de "OK" do site para sumir com o logo, mas se esse sinal não chega perfeitamente, ele fica ali para sempre.
+
+Vamos resolver isso "na força bruta" para você descansar
+Precisamos simplificar o arquivo principal do seu app (App.tsx ou App.js) para que ele force a exibição do site, mesmo que ele ache que ainda está carregando.
+
+Mande este prompt exatamente assim para o Replit Agent:
+
+Prompt para o Agent:
+"O app continua travado na tela de carregamento (Splash Screen) e isso está frustrante. Vamos simplificar a lógica de inicialização para garantir que o app funcione:
+
+Verifique se o react-native-worklets-core está instalado e configurado no babel.config.js. Sem isso, o app crasha no início.
+
+No componente principal, use um setTimeout de 5 segundos. Se após 5 segundos o evento onLoad da WebView não disparar, force o estado de loading para false de qualquer maneira.
+
+Garanta que o comando SplashScreen.hideAsync() (se estiver usando Expo SplashScreen) seja chamado assim que o componente montar, para evitar que a imagem de abertura fique por cima de tudo.
+
+Remova qualquer lógica complexa de verificação de rede no início; apenas tente carregar a URL https://calisteniapremiada.com diretamente."
+
+Por que isso vai te ajudar:
+O Timeout é o seu melhor amigo: Se o site demorar a responder, o app "desiste" de esperar e mostra o que tem, quebrando o ciclo do carregamento infinito.
+
+Limpeza de Erros: O Agent vai revisar se o erro do Reanimated (a tela vermelha) ainda está acontecendo "por baixo dos panos", o que impede o app de avançar.
