@@ -17,6 +17,7 @@ import Colors from "@/constants/colors";
 const SITE_URL = "https://calisteniapremiada.com";
 const theme = Colors.dark;
 const AUTO_RETRY_DELAY = 5000;
+const ANDROID_MAX_LOAD_MS = 4000;
 
 export default function HomeScreen() {
   const webViewRef = useRef<WebView>(null);
@@ -24,14 +25,37 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+
   const autoRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loadTimeoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const androidTimerStarted = useRef(false);
+  const maxLoadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const iosLoadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loadingDone = useRef(false);
+
+  const startAndroidMaxTimer = () => {
+    if (maxLoadTimer.current) clearTimeout(maxLoadTimer.current);
+    loadingDone.current = false;
+    maxLoadTimer.current = setTimeout(() => {
+      if (!loadingDone.current) {
+        loadingDone.current = true;
+        setIsLoading(false);
+      }
+    }, ANDROID_MAX_LOAD_MS);
+  };
+
+  useEffect(() => {
+    if (Platform.OS === "android") {
+      startAndroidMaxTimer();
+    }
+    return () => {
+      if (maxLoadTimer.current) clearTimeout(maxLoadTimer.current);
+      if (iosLoadTimer.current) clearTimeout(iosLoadTimer.current);
+      if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
+    };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS !== "android") return;
-
       const onBackPress = () => {
         if (canGoBack && webViewRef.current) {
           webViewRef.current.goBack();
@@ -39,21 +63,10 @@ export default function HomeScreen() {
         }
         return false;
       };
-
-      const subscription = BackHandler.addEventListener(
-        "hardwareBackPress",
-        onBackPress
-      );
+      const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress);
       return () => subscription.remove();
     }, [canGoBack])
   );
-
-  useEffect(() => {
-    return () => {
-      if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
-      if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
-    };
-  }, []);
 
   const scheduleAutoRetry = () => {
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
@@ -69,16 +82,9 @@ export default function HomeScreen() {
   const handleLoadStart = () => {
     setIsLoading(true);
     setHasError(false);
-    if (Platform.OS === "android") {
-      if (!androidTimerStarted.current) {
-        androidTimerStarted.current = true;
-        loadTimeoutTimer.current = setTimeout(() => {
-          finishLoading();
-        }, 3000);
-      }
-    } else {
-      if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
-      loadTimeoutTimer.current = setTimeout(() => {
+    if (Platform.OS === "ios") {
+      if (iosLoadTimer.current) clearTimeout(iosLoadTimer.current);
+      iosLoadTimer.current = setTimeout(() => {
         setIsLoading(false);
         setHasError(true);
         scheduleAutoRetry();
@@ -87,24 +93,32 @@ export default function HomeScreen() {
   };
 
   const finishLoading = () => {
+    if (loadingDone.current && Platform.OS === "android") return;
+    loadingDone.current = true;
     setIsLoading(false);
+    setHasError(false);
     setRetryCount(0);
-    androidTimerStarted.current = false;
-    if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
+    if (maxLoadTimer.current) clearTimeout(maxLoadTimer.current);
+    if (iosLoadTimer.current) clearTimeout(iosLoadTimer.current);
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
   };
 
   const handleLoadEnd = () => finishLoading();
   const handleLoad = () => finishLoading();
-  const handleLoadProgress = ({ nativeEvent }: { nativeEvent: { progress: number } }) => {
-    if (nativeEvent.progress >= 1) {
-      finishLoading();
-    }
+
+  const handleLoadProgress = ({
+    nativeEvent,
+  }: {
+    nativeEvent: { progress: number };
+  }) => {
+    if (nativeEvent.progress >= 1) finishLoading();
   };
 
   const handleError = (syntheticEvent: any) => {
     const { nativeEvent } = syntheticEvent;
-    console.warn('[WebView] onError:', JSON.stringify(nativeEvent));
+    console.warn("[WebView] onError:", JSON.stringify(nativeEvent));
+    if (maxLoadTimer.current) clearTimeout(maxLoadTimer.current);
+    if (iosLoadTimer.current) clearTimeout(iosLoadTimer.current);
     setIsLoading(false);
     setHasError(true);
     scheduleAutoRetry();
@@ -112,14 +126,18 @@ export default function HomeScreen() {
 
   const handleHttpError = (syntheticEvent: any) => {
     const { nativeEvent } = syntheticEvent;
-    console.warn('[WebView] onHttpError:', nativeEvent.statusCode, nativeEvent.url);
-    setIsLoading(false);
-    setHasError(true);
-    scheduleAutoRetry();
+    console.warn("[WebView] onHttpError:", nativeEvent.statusCode, nativeEvent.url);
+    if (nativeEvent.statusCode >= 500) {
+      if (maxLoadTimer.current) clearTimeout(maxLoadTimer.current);
+      if (iosLoadTimer.current) clearTimeout(iosLoadTimer.current);
+      setIsLoading(false);
+      setHasError(true);
+      scheduleAutoRetry();
+    }
   };
 
   const handleMessage = (event: any) => {
-    console.log('[WebView][JS]', event.nativeEvent.data);
+    console.log("[WebView][JS]", event.nativeEvent.data);
   };
 
   const handlePermissionRequest = (request: any) => {
@@ -128,11 +146,13 @@ export default function HomeScreen() {
 
   const handleReload = () => {
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
-    if (loadTimeoutTimer.current) clearTimeout(loadTimeoutTimer.current);
-    androidTimerStarted.current = false;
+    if (iosLoadTimer.current) clearTimeout(iosLoadTimer.current);
     setHasError(false);
     setIsLoading(true);
     setRetryCount((c) => c + 1);
+    if (Platform.OS === "android") {
+      startAndroidMaxTimer();
+    }
     webViewRef.current?.reload();
   };
 
@@ -190,77 +210,77 @@ export default function HomeScreen() {
         </View>
       )}
 
-      <View style={[styles.webViewContainer, { display: hasError ? "none" : "flex" }]}>
-      <View style={{ flex: 1 }}>
-        <WebView
-          ref={webViewRef}
-          source={{ uri: SITE_URL }}
-          style={styles.webView}
-          onNavigationStateChange={handleNavigationStateChange}
-          onLoadStart={handleLoadStart}
-          onLoad={handleLoad}
-          onLoadEnd={handleLoadEnd}
-          onLoadProgress={handleLoadProgress}
-          onError={handleError}
-          onHttpError={handleHttpError}
-          onMessage={handleMessage}
-          onPermissionRequest={handlePermissionRequest}
-          javaScriptEnabled={true}
-          domStorageEnabled={true}
-          sharedCookiesEnabled={true}
-          thirdPartyCookiesEnabled={true}
-          allowsBackForwardNavigationGestures={true}
-          allowsInlineMediaPlayback={true}
-          mediaPlaybackRequiresUserAction={false}
-          startInLoadingState={false}
-          androidLayerType="hardware"
-          setSupportMultipleWindows={false}
-          originWhitelist={["*"]}
-          mixedContentMode="always"
-          allowUniversalAccessFromFileURLs={true}
-          cacheEnabled={true}
-          cacheMode="LOAD_DEFAULT"
-          injectedJavaScript={`
-            (function() {
-              window.onerror = function(msg, src, line, col, err) {
-                try { window.ReactNativeWebView.postMessage('ERROR:' + msg + ' at ' + src + ':' + line); } catch(e) {}
-              };
-              function hidePWAPrompts() {
-                var selectors = [
-                  '[class*="install"]',
-                  '[class*="pwa"]',
-                  '[class*="add-to-home"]',
-                  '[id*="install"]',
-                  '[id*="pwa"]',
-                  '[id*="add-to-home"]',
-                  '[class*="banner"]',
-                  '[class*="prompt"]'
-                ];
-                selectors.forEach(function(sel) {
-                  try {
-                    document.querySelectorAll(sel).forEach(function(el) {
-                      var text = (el.innerText || '').toLowerCase();
-                      if (text.includes('instalar') || text.includes('install') || text.includes('adicionar') || text.includes('add to home')) {
-                        el.style.display = 'none';
-                      }
-                    });
-                  } catch(e) {}
-                });
-              }
-              hidePWAPrompts();
-              window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); });
-              var observer = new MutationObserver(hidePWAPrompts);
-              observer.observe(document.body, { childList: true, subtree: true });
-            })();
-            true;
-          `}
-          userAgent={
-            Platform.OS === "ios"
-              ? "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
-              : "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
-          }
-        />
-      </View>
+      <View
+        style={[
+          styles.webViewContainer,
+          { display: hasError ? "none" : "flex" },
+        ]}
+      >
+        <View style={{ flex: 1 }}>
+          <WebView
+            ref={webViewRef}
+            source={{ uri: SITE_URL }}
+            style={styles.webView}
+            onNavigationStateChange={handleNavigationStateChange}
+            onLoadStart={handleLoadStart}
+            onLoad={handleLoad}
+            onLoadEnd={handleLoadEnd}
+            onLoadProgress={handleLoadProgress}
+            onError={handleError}
+            onHttpError={handleHttpError}
+            onMessage={handleMessage}
+            onPermissionRequest={handlePermissionRequest}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+            sharedCookiesEnabled={true}
+            thirdPartyCookiesEnabled={true}
+            allowsBackForwardNavigationGestures={true}
+            allowsInlineMediaPlayback={true}
+            mediaPlaybackRequiresUserAction={false}
+            startInLoadingState={false}
+            androidLayerType="hardware"
+            setSupportMultipleWindows={false}
+            originWhitelist={["*"]}
+            mixedContentMode="always"
+            allowUniversalAccessFromFileURLs={true}
+            cacheEnabled={true}
+            cacheMode="LOAD_DEFAULT"
+            injectedJavaScript={`
+              (function() {
+                window.onerror = function(msg, src, line, col, err) {
+                  try { window.ReactNativeWebView.postMessage('ERROR:' + msg + ' at ' + src + ':' + line); } catch(e) {}
+                };
+                function hidePWAPrompts() {
+                  var selectors = [
+                    '[class*="install"]','[class*="pwa"]','[class*="add-to-home"]',
+                    '[id*="install"]','[id*="pwa"]','[id*="add-to-home"]',
+                    '[class*="banner"]','[class*="prompt"]'
+                  ];
+                  selectors.forEach(function(sel) {
+                    try {
+                      document.querySelectorAll(sel).forEach(function(el) {
+                        var text = (el.innerText || '').toLowerCase();
+                        if (text.includes('instalar') || text.includes('install') || text.includes('adicionar') || text.includes('add to home')) {
+                          el.style.display = 'none';
+                        }
+                      });
+                    } catch(e) {}
+                  });
+                }
+                hidePWAPrompts();
+                window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); });
+                var observer = new MutationObserver(hidePWAPrompts);
+                observer.observe(document.body, { childList: true, subtree: true });
+              })();
+              true;
+            `}
+            userAgent={
+              Platform.OS === "ios"
+                ? "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+                : "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+            }
+          />
+        </View>
       </View>
     </View>
   );
