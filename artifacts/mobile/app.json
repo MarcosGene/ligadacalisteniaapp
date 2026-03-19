@@ -26,11 +26,12 @@
     },
     "android": {
       "package": "com.calisteniapremiada.app",
-      "versionCode": 11008,
+      "versionCode": 11009,
       "minSdkVersion": 21,
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS",
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
@@ -51,7 +52,14 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#D4A843"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

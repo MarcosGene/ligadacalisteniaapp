@@ -13,6 +13,16 @@ import { WebView, WebViewNavigation } from "react-native-webview";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import Colors from "@/constants/colors";
+import * as Notifications from "expo-notifications";
+import * as Device from "expo-device";
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
 
 const SITE_URL = "https://calisteniapremiada.com";
 const theme = Colors.dark;
@@ -31,6 +41,24 @@ export default function HomeScreen() {
   const iosLoadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadingDone = useRef(false);
 
+  const registerForPushNotifications = async () => {
+    if (!Device.isDevice) return;
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+    if (existingStatus !== "granted") {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+    if (finalStatus !== "granted") return;
+    if (Platform.OS === "android") {
+      await Notifications.setNotificationChannelAsync("default", {
+        name: "default",
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+      });
+    }
+  };
+
   const startAndroidMaxTimer = () => {
     if (maxLoadTimer.current) clearTimeout(maxLoadTimer.current);
     loadingDone.current = false;
@@ -46,6 +74,7 @@ export default function HomeScreen() {
     if (Platform.OS === "android") {
       startAndroidMaxTimer();
     }
+    registerForPushNotifications();
     return () => {
       if (maxLoadTimer.current) clearTimeout(maxLoadTimer.current);
       if (iosLoadTimer.current) clearTimeout(iosLoadTimer.current);
@@ -145,7 +174,12 @@ export default function HomeScreen() {
   };
 
   const handleMessage = (event: any) => {
-    console.log("[WebView][JS]", event.nativeEvent.data);
+    const data = event.nativeEvent.data;
+    if (data === "REQUEST_NOTIFICATIONS") {
+      registerForPushNotifications();
+    } else {
+      console.log("[WebView][JS]", data);
+    }
   };
 
   const handlePermissionRequest = (request: any) => {
@@ -260,6 +294,20 @@ export default function HomeScreen() {
                 window.onerror = function(msg, src, line, col, err) {
                   try { window.ReactNativeWebView.postMessage('ERROR:' + msg + ' at ' + src + ':' + line); } catch(e) {}
                 };
+
+                // Override Notification API para funcionar no WebView nativo
+                if (!window.Notification) {
+                  window.Notification = function(title, options) {};
+                  window.Notification.permission = 'granted';
+                  window.Notification.requestPermission = function() {
+                    try { window.ReactNativeWebView.postMessage('REQUEST_NOTIFICATIONS'); } catch(e) {}
+                    return Promise.resolve('granted');
+                  };
+                  Object.defineProperty(window.Notification, 'permission', {
+                    get: function() { return 'granted'; }
+                  });
+                }
+
                 function hidePWAPrompts() {
                   var selectors = [
                     '[class*="install"]','[class*="pwa"]','[class*="add-to-home"]',
