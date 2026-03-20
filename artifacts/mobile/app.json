@@ -5,7 +5,7 @@
     "version": "10.4.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
+    "scheme": "calisteniapremiada",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
