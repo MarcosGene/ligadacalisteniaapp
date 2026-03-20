@@ -41,6 +41,7 @@ export default function HomeScreen() {
   const maxLoadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const iosLoadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadingDone = useRef(false);
+  const pushTokenRef = useRef<string | null>(null);
 
   const registerForPushNotifications = async () => {
     if (!Device.isDevice) return;
@@ -66,18 +67,22 @@ export default function HomeScreen() {
     try {
       const tokenData = await Notifications.getExpoPushTokenAsync();
       const token = tokenData.data;
-      if (token && webViewRef.current) {
-        const script = `
-          if (typeof window.setNativePushToken === 'function') {
-            window.setNativePushToken(${JSON.stringify(token)});
-          } else {
-            window.__nativePushToken = ${JSON.stringify(token)};
-          }
-          true;
-        `;
-        webViewRef.current.injectJavaScript(script);
-      }
+      pushTokenRef.current = token;
+      injectPushToken();
     } catch (e) {}
+  };
+
+  const injectPushToken = () => {
+    const token = pushTokenRef.current;
+    if (!token || !webViewRef.current) return;
+    const script = `
+      window.__nativePushToken = ${JSON.stringify(token)};
+      if (typeof window.setNativePushToken === 'function') {
+        window.setNativePushToken(${JSON.stringify(token)});
+      }
+      true;
+    `;
+    webViewRef.current.injectJavaScript(script);
   };
 
   const startAndroidMaxTimer = () => {
@@ -161,7 +166,10 @@ export default function HomeScreen() {
     if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
   };
 
-  const handleLoadEnd = () => finishLoading();
+  const handleLoadEnd = () => {
+    finishLoading();
+    injectPushToken();
+  };
   const handleLoad = () => finishLoading();
 
   const handleLoadProgress = ({
