@@ -15,6 +15,7 @@ import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import Colors from "@/constants/colors";
 import * as Linking from "expo-linking";
+import * as AppleAuthentication from "expo-apple-authentication";
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 
@@ -215,8 +216,47 @@ export default function HomeScreen() {
         Linking.openURL(data.url);
         return;
       }
+      if (data.type === "REQUEST_APPLE_SIGN_IN") {
+        handleAppleSignIn();
+        return;
+      }
     } catch (e) {}
     console.log("[WebView][JS]", raw);
+  };
+
+  const handleAppleSignIn = async () => {
+    if (Platform.OS !== "ios") return;
+    try {
+      const credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+        ],
+      });
+      const script = `
+        if (typeof window.handleAppleSignInCredential === 'function') {
+          window.handleAppleSignInCredential(${JSON.stringify({
+            identityToken: credential.identityToken,
+            authorizationCode: credential.authorizationCode,
+            user: credential.user,
+            email: credential.email,
+            fullName: credential.fullName,
+          })});
+        }
+        true;
+      `;
+      webViewRef.current?.injectJavaScript(script);
+    } catch (e: any) {
+      if (e.code !== "ERR_REQUEST_CANCELED") {
+        const script = `
+          if (typeof window.handleAppleSignInError === 'function') {
+            window.handleAppleSignInError(${JSON.stringify(e.message)});
+          }
+          true;
+        `;
+        webViewRef.current?.injectJavaScript(script);
+      }
+    }
   };
 
   const handlePermissionRequest = (request: any) => {
