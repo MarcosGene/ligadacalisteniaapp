@@ -14,6 +14,7 @@ import { WebView, WebViewNavigation } from "react-native-webview";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import Colors from "@/constants/colors";
+import * as Linking from "expo-linking";
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 
@@ -203,12 +204,19 @@ export default function HomeScreen() {
   };
 
   const handleMessage = (event: any) => {
-    const data = event.nativeEvent.data;
-    if (data === "REQUEST_NOTIFICATIONS") {
+    const raw = event.nativeEvent.data;
+    if (raw === "REQUEST_NOTIFICATIONS") {
       registerForPushNotifications();
-    } else {
-      console.log("[WebView][JS]", data);
+      return;
     }
+    try {
+      const data = JSON.parse(raw);
+      if (data.type === "openExternalURL" && data.url) {
+        Linking.openURL(data.url);
+        return;
+      }
+    } catch (e) {}
+    console.log("[WebView][JS]", raw);
   };
 
   const handlePermissionRequest = (request: any) => {
