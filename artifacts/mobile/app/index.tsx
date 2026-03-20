@@ -216,7 +216,7 @@ export default function HomeScreen() {
         Linking.openURL(data.url);
         return;
       }
-      if (data.type === "REQUEST_APPLE_SIGN_IN") {
+      if (data.type === "REQUEST_APPLE_SIGN_IN" || data.type === "appleSignIn") {
         handleAppleSignIn();
         return;
       }
@@ -233,7 +233,11 @@ export default function HomeScreen() {
           AppleAuthentication.AppleAuthenticationScope.EMAIL,
         ],
       });
+      const token = credential.identityToken;
       const script = `
+        if (window.__appleSignInResolve) {
+          window.__appleSignInResolve(${JSON.stringify(token)});
+        }
         if (typeof window.handleAppleSignInCredential === 'function') {
           window.handleAppleSignInCredential(${JSON.stringify({
             identityToken: credential.identityToken,
@@ -249,6 +253,7 @@ export default function HomeScreen() {
     } catch (e: any) {
       if (e.code !== "ERR_REQUEST_CANCELED") {
         const script = `
+          if (window.__appleSignInResolve) { window.__appleSignInResolve(null); }
           if (typeof window.handleAppleSignInError === 'function') {
             window.handleAppleSignInError(${JSON.stringify(e.message)});
           }
