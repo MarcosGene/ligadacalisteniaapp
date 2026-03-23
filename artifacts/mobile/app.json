@@ -20,7 +20,7 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSCameraUsageDescription": "Necesário para funcionalidades de câmera do Calistenia Premiada.",
+        "NSCameraUsageDescription": "Usa a câmera para analisar sua posição corporal com IA e contar automaticamente as repetições dos exercícios de calistenia, como agachamentos e flexões.",
         "NSMicrophoneUsageDescription": "Necesário para funcionalidades de áudio do Calistenia Premiada.",
         "NSPhotoLibraryUsageDescription": "Necesário para acessar fotos no Calistenia Premiada."
       }
