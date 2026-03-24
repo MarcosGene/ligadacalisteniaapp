@@ -233,10 +233,13 @@ export default function HomeScreen() {
           AppleAuthentication.AppleAuthenticationScope.EMAIL,
         ],
       });
-      const token = credential.identityToken;
+      const payload = JSON.stringify({
+        identityToken: credential.identityToken,
+        fullName: credential.fullName,
+      });
       const script = `
         if (window.__appleSignInResolve) {
-          window.__appleSignInResolve(${JSON.stringify(token)});
+          window.__appleSignInResolve(${payload});
         }
         if (typeof window.handleAppleSignInCredential === 'function') {
           window.handleAppleSignInCredential(${JSON.stringify({
