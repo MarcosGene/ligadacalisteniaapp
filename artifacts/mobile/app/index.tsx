@@ -18,6 +18,7 @@ import * as Linking from "expo-linking";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
+import Constants from "expo-constants";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -67,7 +68,10 @@ export default function HomeScreen() {
     }
     if (finalStatus !== "granted") return;
     try {
-      const tokenData = await Notifications.getExpoPushTokenAsync();
+      const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+      const tokenData = await Notifications.getExpoPushTokenAsync(
+        projectId ? { projectId } : undefined
+      );
       const token = tokenData.data;
       pushTokenRef.current = token;
       injectPushToken();
@@ -212,6 +216,13 @@ export default function HomeScreen() {
     }
     try {
       const data = JSON.parse(raw);
+      if (
+        data.type === "REQUEST_NOTIFICATION_PERMISSION" ||
+        data.type === "REQUEST_NOTIFICATIONS"
+      ) {
+        registerForPushNotifications();
+        return;
+      }
       if (data.type === "openExternalURL" && data.url) {
         Linking.openURL(data.url);
         return;
