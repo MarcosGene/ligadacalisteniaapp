@@ -220,7 +220,52 @@ export default function HomeScreen() {
         data.type === "REQUEST_NOTIFICATION_PERMISSION" ||
         data.type === "REQUEST_NOTIFICATIONS"
       ) {
-        registerForPushNotifications();
+        const { idToken, apiUrl } = data;
+        if (idToken && apiUrl) {
+          // Chamar backend diretamente via HTTP (resolve Xiaomi MIUI)
+          (async () => {
+            try {
+              if (!Device.isDevice) return;
+              if (Platform.OS === "android") {
+                try {
+                  await PermissionsAndroid.request(
+                    PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS as any
+                  );
+                  await Notifications.setNotificationChannelAsync("default", {
+                    name: "default",
+                    importance: Notifications.AndroidImportance.MAX,
+                    vibrationPattern: [0, 250, 250, 250],
+                  });
+                } catch (e) {}
+              }
+              const { status } = await Notifications.requestPermissionsAsync();
+              if (status !== "granted") return;
+              const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+              const tokenData = await Notifications.getExpoPushTokenAsync(
+                projectId ? { projectId } : undefined
+              );
+              const expoPushToken = tokenData.data;
+              pushTokenRef.current = expoPushToken;
+              // HTTP direto ao backend
+              try {
+                await fetch(`${apiUrl}/push-token`, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${idToken}`,
+                  },
+                  body: JSON.stringify({ token: expoPushToken }),
+                });
+              } catch (fetchErr) {}
+              // Fallback via injectJavaScript
+              webViewRef.current?.injectJavaScript(
+                `window.setNativePushToken && window.setNativePushToken(${JSON.stringify(expoPushToken)}); true;`
+              );
+            } catch (err) {}
+          })();
+        } else {
+          registerForPushNotifications();
+        }
         return;
       }
       if (data.type === "openExternalURL" && data.url) {

@@ -1,0 +1,71 @@
+Ela clicou! Vou checar os logs agora:
+
+
+2 actions
+Diagnóstico 100% confirmado! Os logs mostram:
+
+uid=lN6zAaYRrtTFUmyTNktC5L3IJhe2 email=dilshowcontato@gmail.com
+hasExpoToken=false
+
+O problema está no lado nativo: o app Expo do Xiaomi dela nunca chama POST /api/push-token — só usa injectJavaScript que falha silenciosamente no MIUI. O backend nunca recebe o token dela.
+
+A solução definitiva: mandar o auth token da Dil junto com REQUEST_NOTIFICATION_PERMISSION, para o Expo chamar o backend direto via HTTP nativo (sem depender do bridge).
+
+Vou fazer a web enviar o idToken no postMessage, e você adiciona o HTTP call nativo:
+
+
+6 actions
+Agora vou atualizar handleNativeActivate para enviar o idToken e apiUrl junto com a mensagem — assim o Expo pode chamar o backend direto sem depender do bridge:
+
+
+2 actions
+Agora vou reiniciar e publicar. Enquanto isso, preparo o código exato que precisa ser mudado no Expo:
+
+
+3 actions
+Diagnóstico confirmado: o UID da Dil é lN6zAaYRrtTFUmyTNktC5L3IJhe2 e o Expo nunca chama POST /api/push-token para ela — só usa injectJavaScript que o Xiaomi MIUI bloqueia silenciosamente.
+
+A web já foi atualizada para enviar o idToken junto com a mensagem. Agora precisa de uma mudança no código nativo do Expo:
+
+No seu arquivo Expo (App.js ou similar), onde trata REQUEST_NOTIFICATION_PERMISSION:
+
+case 'REQUEST_NOTIFICATION_PERMISSION': {
+  try {
+    const { status } = await Notifications.requestPermissionsAsync();
+    if (status !== 'granted') break;
+    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId: 'SEU_PROJECT_ID' });
+    const expoPushToken = tokenData.data;
+    // ✅ NOVO: Chamar o backend DIRETAMENTE (sem depender do injectJavaScript)
+    // O web enviou o idToken e apiUrl junto com a mensagem
+    const { idToken, apiUrl } = data; // data = o objeto JSON parseado do postMessage
+    if (idToken && apiUrl) {
+      try {
+        await fetch(`${apiUrl}/push-token`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`
+          },
+          body: JSON.stringify({ token: expoPushToken })
+        });
+      } catch (fetchErr) {
+        console.error('[Expo] Erro ao enviar token para backend:', fetchErr);
+      }
+    }
+    // Mantém o injectJavaScript como backup (continua funcionando em iPhones, etc.)
+    webViewRef.current?.injectJavaScript(
+      `window.setNativePushToken && window.setNativePushToken('${expoPushToken}'); true;`
+    );
+  } catch (err) {
+    console.error('[Expo] Erro ao obter push token:', err);
+  }
+  break;
+}
+
+Por que isso resolve definitivamente:
+
+A web manda idToken (token Firebase da Dil) + apiUrl com o postMessage
+O Expo nativo faz o HTTP diretamente para o backend — sem injectJavaScript, sem bridge
+O backend recebe, salva hasExpoToken=true para o UID certo da Dil
+O polling do web detecta em até 3 segundos e vira verde
+Depois de atualizar o Expo, publique o app nativo e teste no Xiaomi da sua mãe.
