@@ -272,6 +272,10 @@ export default function HomeScreen() {
         Linking.openURL(data.url);
         return;
       }
+      if (data.type === "OPEN_SETTINGS") {
+        Linking.openSettings();
+        return;
+      }
       if (data.type === "REQUEST_APPLE_SIGN_IN" || data.type === "appleSignIn") {
         handleAppleSignIn();
         return;
