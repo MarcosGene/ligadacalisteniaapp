@@ -19,6 +19,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
+import Purchases, { LOG_LEVEL } from "react-native-purchases";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -32,6 +33,32 @@ const SITE_URL = "https://calisteniapremiada.com";
 const theme = Colors.dark;
 const AUTO_RETRY_DELAY = 5000;
 const ANDROID_MAX_LOAD_MS = 4000;
+
+const RC_IOS_KEY = (Constants.expoConfig?.extra as any)?.revenueCat?.iosKey as
+  | string
+  | undefined;
+const RC_ANDROID_KEY = (Constants.expoConfig?.extra as any)?.revenueCat
+  ?.androidKey as string | undefined;
+const RC_ENTITLEMENT = "premium";
+
+let rcConfigured = false;
+function configureRevenueCat() {
+  if (rcConfigured) return;
+  try {
+    if (__DEV__) {
+      try {
+        Purchases.setLogLevel(LOG_LEVEL.DEBUG);
+      } catch {}
+    }
+    const apiKey = Platform.OS === "ios" ? RC_IOS_KEY : RC_ANDROID_KEY;
+    if (apiKey) {
+      Purchases.configure({ apiKey });
+      rcConfigured = true;
+    }
+  } catch (e) {
+    console.warn("[RC] configure failed", e);
+  }
+}
 
 export default function HomeScreen() {
   const webViewRef = useRef<WebView>(null);
@@ -106,6 +133,7 @@ export default function HomeScreen() {
     if (Platform.OS === "android") {
       startAndroidMaxTimer();
     }
+    configureRevenueCat();
     registerForPushNotifications();
     return () => {
       if (maxLoadTimer.current) clearTimeout(maxLoadTimer.current);
@@ -280,8 +308,141 @@ export default function HomeScreen() {
         handleAppleSignIn();
         return;
       }
+      if (data.type === "userLoggedIn" && data.uid) {
+        configureRevenueCat();
+        Purchases.logIn(String(data.uid)).catch((e) =>
+          console.warn("[RC] logIn failed", e)
+        );
+        return;
+      }
+      if (data.type === "userLoggedOut") {
+        Purchases.logOut().catch(() => {});
+        return;
+      }
+      if (data.type === "showPaywall") {
+        handleShowPaywall(data);
+        return;
+      }
+      if (data.type === "restorePurchases") {
+        handleRestorePurchases(data);
+        return;
+      }
+      if (data.type === "getCustomerInfo") {
+        handleGetCustomerInfo(data);
+        return;
+      }
     } catch (e) {}
     console.log("[WebView][JS]", raw);
+  };
+
+  const injectJS = (jsCode: string) => {
+    webViewRef.current?.injectJavaScript(
+      `(function(){try{${jsCode}}catch(e){console.error(e);}true;})();`
+    );
+  };
+
+  const handleShowPaywall = async (msg: any) => {
+    try {
+      configureRevenueCat();
+      if (msg.uid) {
+        try {
+          await Purchases.logIn(String(msg.uid));
+        } catch {}
+      }
+      if (msg.email) {
+        try {
+          await Purchases.setEmail(String(msg.email));
+        } catch {}
+      }
+      const offerings = await Purchases.getOfferings();
+      const monthlyPackage = offerings.current?.monthly;
+      if (!monthlyPackage) {
+        injectJS(
+          `window.__nativePurchaseResult && window.__nativePurchaseResult({ success: false, error: 'Nenhum pacote disponível' });`
+        );
+        return;
+      }
+      const { customerInfo, productIdentifier } =
+        await Purchases.purchasePackage(monthlyPackage);
+      const isPremium =
+        customerInfo.entitlements.active[RC_ENTITLEMENT] != null;
+      injectJS(
+        `window.__nativePurchaseResult && window.__nativePurchaseResult(${JSON.stringify(
+          {
+            success: isPremium,
+            productId: productIdentifier,
+            customerInfo: { entitlements: customerInfo.entitlements.active },
+          }
+        )});`
+      );
+    } catch (err: any) {
+      const isCancel =
+        err?.userCancelled || /cancel/i.test(err?.message || "");
+      injectJS(
+        `window.__nativePurchaseResult && window.__nativePurchaseResult(${JSON.stringify(
+          {
+            success: false,
+            error: isCancel
+              ? "Compra cancelada pelo usuário"
+              : err?.message || "Erro desconhecido",
+          }
+        )});`
+      );
+    }
+  };
+
+  const handleRestorePurchases = async (msg: any) => {
+    try {
+      configureRevenueCat();
+      if (msg.uid) {
+        try {
+          await Purchases.logIn(String(msg.uid));
+        } catch {}
+      }
+      const customerInfo = await Purchases.restorePurchases();
+      const isPremium =
+        customerInfo.entitlements.active[RC_ENTITLEMENT] != null;
+      injectJS(
+        `window.__nativeRestoreResult && window.__nativeRestoreResult(${JSON.stringify(
+          {
+            success: isPremium,
+            customerInfo: { entitlements: customerInfo.entitlements.active },
+          }
+        )});`
+      );
+    } catch (err: any) {
+      injectJS(
+        `window.__nativeRestoreResult && window.__nativeRestoreResult(${JSON.stringify(
+          {
+            success: false,
+            error: err?.message || "Erro ao restaurar",
+          }
+        )});`
+      );
+    }
+  };
+
+  const handleGetCustomerInfo = async (msg: any) => {
+    try {
+      configureRevenueCat();
+      if (msg.uid) {
+        try {
+          await Purchases.logIn(String(msg.uid));
+        } catch {}
+      }
+      const customerInfo = await Purchases.getCustomerInfo();
+      injectJS(
+        `window.__nativeCustomerInfo && window.__nativeCustomerInfo(${JSON.stringify(
+          { entitlements: customerInfo.entitlements.active }
+        )});`
+      );
+    } catch (err: any) {
+      injectJS(
+        `window.__nativeCustomerInfo && window.__nativeCustomerInfo(${JSON.stringify(
+          { error: err?.message }
+        )});`
+      );
+    }
   };
 
   const handleAppleSignIn = async () => {

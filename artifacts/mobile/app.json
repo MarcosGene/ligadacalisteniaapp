@@ -2,7 +2,7 @@
   "expo": {
     "name": "Calistenia Premiada",
     "slug": "mobile",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "calisteniapremiada",
@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.calisteniapremiada.app",
-      "buildNumber": "6",
+      "buildNumber": "8",
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -27,7 +27,7 @@
     },
     "android": {
       "package": "com.calisteniapremiada.app",
-      "versionCode": 11011,
+      "versionCode": 11012,
       "minSdkVersion": 21,
       "permissions": [
         "android.permission.INTERNET",
@@ -69,6 +69,10 @@
     "extra": {
       "eas": {
         "projectId": "942bc532-1853-43e7-af7c-823ff712bd77"
+      },
+      "revenueCat": {
+        "iosKey": "appl_sWAkGxugtDyJheMBkCSchgduZFW",
+        "androidKey": "goog_xoiPDPdqkuUZbUwpQlaJImMThOf"
       }
     }
   }

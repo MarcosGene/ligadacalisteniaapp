@@ -1,0 +1,234 @@
+Instruções para o app Expo — Integração RevenueCat (Apple In-App Purchases)
+Este documento descreve exatamente o que precisa ser implementado no app Expo (que envolve o site Calistenia Premiada num WebView) para que a assinatura por App Store funcione.
+
+⚠️ Importante: O lado web (esse projeto Replit) já está pronto. Os arquivos backend, webhooks e UI iOS já foram criados. Só falta o lado Expo.
+
+1. Variáveis de ambiente (.env do projeto Expo)
+Adicione no .env (ou app.config.js) do projeto Expo:
+
+EXPO_PUBLIC_REVENUECAT_IOS_API_KEY=appl_sWAkGxugtDyJheMBkCSchgduZFW
+EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY=goog_xoiPDPdqkuUZbUwpQlaJImMThOf
+EXPO_PUBLIC_REVENUECAT_TEST_API_KEY=test_jjNiYidBXeZmEewqoYeyYNoXByo
+
+⚠️ Essas chaves são PÚBLICAS (prefixo appl_, goog_, test_) — podem ir no client. Não confunda com as chaves secretas do RevenueCat.
+
+2. Pacote a instalar
+npx expo install react-native-purchases
+
+Para Expo managed workflow, use expo prebuild antes do build (RevenueCat tem código nativo).
+
+Ou se estiver usando o componente de UI pronto:
+
+npx expo install react-native-purchases react-native-purchases-ui
+
+3. Inicialização (cole no App.tsx ou _layout.tsx)
+import { useEffect } from 'react';
+import Purchases, { LOG_LEVEL } from 'react-native-purchases';
+import { Platform } from 'react-native';
+useEffect(() => {
+  if (__DEV__) {
+    Purchases.setLogLevel(LOG_LEVEL.DEBUG);
+  }
+  const apiKey = Platform.select({
+    ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+    android: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
+  });
+  if (apiKey) {
+    Purchases.configure({ apiKey });
+  }
+}, []);
+
+4. Login do usuário no RevenueCat
+Convenção crítica: o appUserID do RevenueCat DEVE ser o Firebase UID do usuário logado no site. Sem isso, o webhook não consegue achar o usuário.
+
+Quando o usuário fizer login no WebView, o site dispara um evento de auth — você precisa capturar isso e chamar Purchases.logIn(firebaseUid).
+
+Opção A: WebView injeta o UID via mensagem
+O site já envia window.ReactNativeWebView.postMessage(...) em vários momentos. Adicione um handler:
+
+const handleWebViewMessage = async (event) => {
+  try {
+    const msg = JSON.parse(event.nativeEvent.data);
+    if (msg.type === 'userLoggedIn' && msg.uid) {
+      await Purchases.logIn(msg.uid);
+    }
+    if (msg.type === 'userLoggedOut') {
+      await Purchases.logOut();
+    }
+    // ... outros tipos abaixo
+  } catch (err) {
+    console.error('Erro processando mensagem:', err);
+  }
+};
+
+Opção B: capturar no momento da compra
+O site envia o uid junto com a mensagem showPaywall (ver seção 6). Você chama Purchases.logIn(uid) antes de mostrar o paywall.
+
+💡 Recomendado: usar ambas. Fazer login global (Opção A) garante que renovações também sejam atribuídas corretamente.
+
+5. Bridge web ↔ nativo (protocolo de mensagens)
+O site web envia mensagens via window.ReactNativeWebView.postMessage(JSON.stringify({...})). O Expo deve escutar e responder injetando JS de volta.
+
+Mensagens que o site envia:
+type	Quando	Payload extra
+showPaywall	Usuário clica em "Assinar pela App Store"	uid, email
+restorePurchases	Usuário clica em "Restaurar compras"	uid
+getCustomerInfo	Site quer status atual da assinatura	uid
+Como o Expo responde:
+Injete JS no WebView que chame uma das callbacks globais que o site espera:
+
+Callback global no site	Quando chamar
+window.__nativePurchaseResult({ success, productId, customerInfo, error })	Após Purchases.purchasePackage(...) resolver/rejeitar
+window.__nativeRestoreResult({ success, customerInfo, error })	Após Purchases.restorePurchases() resolver/rejeitar
+window.__nativeCustomerInfo({ entitlements, error })	Após Purchases.getCustomerInfo() resolver/rejeitar
+6. Implementação completa do handler de paywall
+import { WebView } from 'react-native-webview';
+import Purchases from 'react-native-purchases';
+import { useRef } from 'react';
+const webviewRef = useRef<WebView>(null);
+const injectJS = (jsCode: string) => {
+  webviewRef.current?.injectJavaScript(`
+    (function() {
+      try {
+        ${jsCode}
+      } catch (e) {
+        console.error('Erro injetando JS:', e);
+      }
+      true;
+    })();
+  `);
+};
+const handleWebViewMessage = async (event) => {
+  let msg;
+  try {
+    msg = JSON.parse(event.nativeEvent.data);
+  } catch {
+    return; // mensagem não-JSON, ignora
+  }
+  // ===== Login =====
+  if (msg.type === 'userLoggedIn' && msg.uid) {
+    await Purchases.logIn(msg.uid);
+    return;
+  }
+  if (msg.type === 'userLoggedOut') {
+    await Purchases.logOut();
+    return;
+  }
+  // ===== Paywall =====
+  if (msg.type === 'showPaywall') {
+    try {
+      // Garante que o UID esteja vinculado antes da compra
+      if (msg.uid) {
+        await Purchases.logIn(msg.uid);
+      }
+      if (msg.email) {
+        await Purchases.setEmail(msg.email);
+      }
+      const offerings = await Purchases.getOfferings();
+      const monthlyPackage = offerings.current?.monthly;
+      if (!monthlyPackage) {
+        injectJS(`window.__nativePurchaseResult && window.__nativePurchaseResult({ success: false, error: 'Nenhum pacote disponível' });`);
+        return;
+      }
+      const { customerInfo, productIdentifier } =
+        await Purchases.purchasePackage(monthlyPackage);
+      const isPremium = customerInfo.entitlements.active['premium'] != null;
+      injectJS(`window.__nativePurchaseResult && window.__nativePurchaseResult(${JSON.stringify({
+        success: isPremium,
+        productId: productIdentifier,
+        customerInfo: { entitlements: customerInfo.entitlements.active },
+      })});`);
+    } catch (err: any) {
+      const isCancel = err.userCancelled || /cancel/i.test(err.message || '');
+      injectJS(`window.__nativePurchaseResult && window.__nativePurchaseResult(${JSON.stringify({
+        success: false,
+        error: isCancel ? 'Compra cancelada pelo usuário' : (err.message || 'Erro desconhecido'),
+      })});`);
+    }
+    return;
+  }
+  // ===== Restaurar compras =====
+  if (msg.type === 'restorePurchases') {
+    try {
+      if (msg.uid) await Purchases.logIn(msg.uid);
+      const customerInfo = await Purchases.restorePurchases();
+      const isPremium = customerInfo.entitlements.active['premium'] != null;
+      injectJS(`window.__nativeRestoreResult && window.__nativeRestoreResult(${JSON.stringify({
+        success: isPremium,
+        customerInfo: { entitlements: customerInfo.entitlements.active },
+      })});`);
+    } catch (err: any) {
+      injectJS(`window.__nativeRestoreResult && window.__nativeRestoreResult(${JSON.stringify({
+        success: false,
+        error: err.message || 'Erro ao restaurar',
+      })});`);
+    }
+    return;
+  }
+  // ===== Status atual =====
+  if (msg.type === 'getCustomerInfo') {
+    try {
+      if (msg.uid) await Purchases.logIn(msg.uid);
+      const customerInfo = await Purchases.getCustomerInfo();
+      injectJS(`window.__nativeCustomerInfo && window.__nativeCustomerInfo(${JSON.stringify({
+        entitlements: customerInfo.entitlements.active,
+      })});`);
+    } catch (err: any) {
+      injectJS(`window.__nativeCustomerInfo && window.__nativeCustomerInfo(${JSON.stringify({
+        error: err.message,
+      })});`);
+    }
+    return;
+  }
+};
+// No JSX:
+<WebView
+  ref={webviewRef}
+  source={{ uri: 'https://calisteniapremiada.com' }}
+  onMessage={handleWebViewMessage}
+  // ... outras props que você já tem
+/>
+
+7. Configuração obrigatória na App Store Connect
+Banking & Tax info preenchidos (Agreements, Tax, and Banking).
+Produto criado: premium_mensal (1 mês, R$ 14,90) — você informou que já está criado ✅.
+Compartilhar shared secret com RevenueCat (App Store Connect → App → Subscriptions → App-Specific Shared Secret → copiar e colar no painel da RevenueCat em Apple App Store > In-App Purchase Key).
+Sandbox tester criado em Users and Access > Sandbox Testers para você testar antes do release.
+8. Webhook do RevenueCat (já implementado no servidor!)
+URL para configurar no painel do RevenueCat → Project Settings → Integrations → Webhooks:
+
+https://calisteniapremiada.com/api/revenuecat/webhook
+
+Authorization header: crie um valor aleatório (qualquer string longa) e:
+
+Cole no painel do RevenueCat
+Salve a mesma string como secret REVENUECAT_WEBHOOK_SECRET neste projeto Replit
+O servidor valida esse header em toda requisição de webhook.
+
+Eventos tratados automaticamente:
+
+INITIAL_PURCHASE → ativa assinatura no Firestore
+RENEWAL → renova expiresAt
+CANCELLATION → marca cancelamento (mas mantém ativo até expirar)
+EXPIRATION → desativa assinatura
+BILLING_ISSUE → marca problema (mantém ativo, Apple resolve em dias)
+PRODUCT_CHANGE, UNCANCELLATION, REFUND, SUBSCRIPTION_PAUSED etc.
+9. Checklist de teste (antes de submeter pra Apple)
+ App Expo abre o WebView e carrega o site normalmente
+ Após login, rodar Purchases.getAppUserID() retorna o Firebase UID
+ Acessar /subscription no app iOS mostra o botão "🍎 Assinar pela App Store"
+ Tap no botão abre o sheet nativo da Apple (em sandbox)
+ Após confirmar compra, o webhook é chamado e o usuário fica premium no site
+ "Restaurar compras" funciona em uma conta nova com a mesma Apple ID
+ Testar cancelamento via Configurações do iPhone → expira corretamente
+10. IDs do RevenueCat (referência)
+Item	Valor
+Project ID	projef43e323
+Test Store App ID	appd8c17756f7
+Apple App Store App ID	appe7a8424e22
+Google Play Store App ID	app166f2ba992
+Entitlement ID	premium
+Offering	default
+Package	$rc_monthly
+Apple Product ID	premium_mensal
+Bundle ID	com.calisteniapremiada.app
