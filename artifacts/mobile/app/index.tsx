@@ -513,8 +513,8 @@ export default function HomeScreen() {
             <View style={styles.logoMark}>
               <Image
                 source={require("../assets/images/icon.png")}
-                style={{ width: 56, height: 56, borderRadius: 12 }}
-                resizeMode="contain"
+                style={{ width: 80, height: 80, borderRadius: 18 }}
+                resizeMode="cover"
               />
             </View>
             <ActivityIndicator
@@ -676,12 +676,10 @@ const styles = StyleSheet.create({
   logoMark: {
     width: 80,
     height: 80,
-    borderRadius: 20,
-    backgroundColor: "rgba(212, 168, 67, 0.12)",
+    borderRadius: 18,
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(212, 168, 67, 0.3)",
   },
   loadingText: {
     marginTop: 16,
