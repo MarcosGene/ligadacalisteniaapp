@@ -581,6 +581,7 @@ export default function HomeScreen() {
             onPermissionRequest={handlePermissionRequest}
             javaScriptEnabled={true}
             domStorageEnabled={true}
+            geolocationEnabled={true}
             sharedCookiesEnabled={true}
             thirdPartyCookiesEnabled={true}
             allowsBackForwardNavigationGestures={true}
