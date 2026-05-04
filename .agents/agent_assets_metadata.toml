@@ -72,3 +72,9 @@ id = "56riH7LKwAAbf4Gru37HZ"
 uri = "file://attached_assets/screenshot_appstore_duelo.png"
 type = "image"
 title = "Screenshot Duelo — iPhone 6.5pol (1242×2688px)"
+
+[[outputs]]
+id = "WKNpuSIjLLL41cRjznmfX"
+uri = "file://attached_assets/screenshot_appstore_chat.png"
+type = "image"
+title = "Screenshot Chat — iPhone 6.5pol (1242×2688px)"
