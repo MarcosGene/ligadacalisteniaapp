@@ -90,3 +90,9 @@ id = "CvYgVTJP2l6OCPM-SPGkj"
 uri = "file://attached_assets/screenshot_appstore_flexoes.png"
 type = "image"
 title = "Screenshot Contador Flexões — iPhone 6.5pol (1242×2688px)"
+
+[[outputs]]
+id = "JI1bBzJ306wUpsxL0BK7E"
+uri = "file://attached_assets/screenshot_appstore_agachamentos.png"
+type = "image"
+title = "Screenshot Contador Agachamentos — iPhone 6.5pol (1242×2688px)"
