@@ -84,3 +84,9 @@ id = "Msblr9_KN2CPT8WYoshHy"
 uri = "file://attached_assets/screenshot_appstore_ranking.png"
 type = "image"
 title = "Screenshot Ranking — iPhone 6.5pol (1242×2688px)"
+
+[[outputs]]
+id = "CvYgVTJP2l6OCPM-SPGkj"
+uri = "file://attached_assets/screenshot_appstore_flexoes.png"
+type = "image"
+title = "Screenshot Contador Flexões — iPhone 6.5pol (1242×2688px)"
