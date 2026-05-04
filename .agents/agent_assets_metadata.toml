@@ -66,3 +66,9 @@ id = "t68jeXJMIkBfcPdQ78A5A"
 uri = "file://attached_assets/screenshot_appstore_6_5pol.png"
 type = "image"
 title = "Screenshot App Store — iPhone 6.5pol (1242×2688px)"
+
+[[outputs]]
+id = "56riH7LKwAAbf4Gru37HZ"
+uri = "file://attached_assets/screenshot_appstore_duelo.png"
+type = "image"
+title = "Screenshot Duelo — iPhone 6.5pol (1242×2688px)"
