@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Image,
   PermissionsAndroid,
+  AppState,
 } from "react-native";
 import { WebView, WebViewNavigation } from "react-native-webview";
 import { Feather } from "@expo/vector-icons";
@@ -140,6 +141,17 @@ export default function HomeScreen() {
       if (iosLoadTimer.current) clearTimeout(iosLoadTimer.current);
       if (autoRetryTimer.current) clearTimeout(autoRetryTimer.current);
     };
+  }, []);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active" && pushTokenRef.current && webViewRef.current) {
+        webViewRef.current.injectJavaScript(
+          `window.setNativePushToken && window.setNativePushToken(${JSON.stringify(pushTokenRef.current)}); true;`
+        );
+      }
+    });
+    return () => sub.remove();
   }, []);
 
   useFocusEffect(
