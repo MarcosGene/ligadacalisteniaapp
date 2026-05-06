@@ -96,3 +96,9 @@ id = "JI1bBzJ306wUpsxL0BK7E"
 uri = "file://attached_assets/screenshot_appstore_agachamentos.png"
 type = "image"
 title = "Screenshot Contador Agachamentos — iPhone 6.5pol (1242×2688px)"
+
+[[outputs]]
+id = "5qyTSgvuhH6qHRGVSgvrr"
+uri = "file://attached_assets/icon_playstore_512.png"
+type = "image"
+title = "Novo Ícone — Play Store (512×512px)"
