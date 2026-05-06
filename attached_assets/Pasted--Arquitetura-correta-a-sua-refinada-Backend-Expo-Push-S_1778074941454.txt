@@ -1,0 +1,111 @@
+✅ Arquitetura correta (a sua, refinada)
+[Backend]
+   ↓
+[Expo Push Service]
+   ↓
+[App Expo (nativo)]
+   ↓
+[injeta token no WebView]
+   ↓
+[Web app usa token e registra no backend]
+🔥 PONTO MAIS IMPORTANTE (onde geralmente quebra)
+
+👉 O WebView NÃO sabe o token sozinho
+
+Você precisa:
+
+window.setNativePushToken(token)
+
+Mas isso só funciona se:
+
+O WebView já carregou
+A função existe no window
+O inject foi feito no momento certo
+✅ IMPLEMENTAÇÃO CERTA (Expo)
+1. Pegar o token
+import * as Notifications from 'expo-notifications';
+
+const token = (await Notifications.getExpoPushTokenAsync()).data;
+2. Injetar no WebView (CRÍTICO)
+<WebView
+  source={{ uri: 'https://seusite.com' }}
+  ref={webViewRef}
+  onLoadEnd={() => {
+    if (token) {
+      webViewRef.current.injectJavaScript(`
+        window.setNativePushToken && window.setNativePushToken("${token}");
+        true;
+      `);
+    }
+  }}
+/>
+
+👉 onLoadEnd é o segredo
+(se fizer antes → falha silenciosa)
+
+3. No seu site (web app)
+window.setNativePushToken = function(token) {
+  console.log("Token recebido:", token);
+
+  fetch('/api/register-push', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  });
+};
+⚠️ ERROS QUE FAZEM NÃO FUNCIONAR
+❌ 1. Injetar antes da página carregar
+
+→ token nunca chega
+
+❌ 2. Não usar true; no final do inject
+
+→ WebView ignora o script
+
+❌ 3. Função não existe no window
+
+→ nada acontece
+
+❌ 4. Token muda e você não atualiza
+
+→ usuário para de receber
+
+🔁 BOA PRÁTICA (quase ninguém faz)
+
+Sempre re-enviar o token:
+
+useEffect(() => {
+  sendToken();
+}, []);
+
+E também quando o app volta:
+
+AppState.addEventListener("change", state => {
+  if (state === "active") {
+    sendToken();
+  }
+});
+📲 ENVIO DE NOTIFICAÇÃO (backend)
+
+Exemplo:
+
+POST https://exp.host/--/api/v2/push/send
+
+{
+  "to": "ExponentPushToken[xxxx]",
+  "title": "Novo desafio 💪",
+  "body": "Você caiu no ranking!",
+  "data": {
+    "screen": "ranking"
+  }
+}
+🚀 RESULTADO FINAL
+
+Com isso:
+
+✅ Funciona no Android (Expo)
+✅ Funciona no iOS (Expo)
+✅ Funciona com app fechado
+✅ WebView recebe contexto via data
