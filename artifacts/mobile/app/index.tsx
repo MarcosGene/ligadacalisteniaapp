@@ -512,8 +512,8 @@ export default function HomeScreen() {
           <View style={styles.loaderContainer}>
             <View style={styles.logoMark}>
               <Image
-                source={require("../assets/images/icon.png")}
-                style={{ width: 80, height: 80, borderRadius: 18 }}
+                source={require("../assets/images/loading-logo.png")}
+                style={{ width: 160, height: 160, borderRadius: 32 }}
                 resizeMode="cover"
               />
             </View>
