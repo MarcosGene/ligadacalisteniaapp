@@ -102,3 +102,9 @@ id = "5qyTSgvuhH6qHRGVSgvrr"
 uri = "file://attached_assets/icon_playstore_512.png"
 type = "image"
 title = "Novo Ícone — Play Store (512×512px)"
+
+[[outputs]]
+id = "C5IJ78FSYKhlTNe-rQ80c"
+uri = "file://attached_assets/icon_playstore_final.png"
+type = "image"
+title = "Novo Ícone Final — Play Store (512×512px)"
