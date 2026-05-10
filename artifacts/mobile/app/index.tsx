@@ -256,6 +256,25 @@ export default function HomeScreen() {
     }
     try {
       const data = JSON.parse(raw);
+      if (data.type === "REQUEST_FCM_TOKEN") {
+        const sendFCMToken = (token: string) => {
+          const payload = JSON.stringify({ type: "FCM_TOKEN", token });
+          webViewRef.current?.injectJavaScript(`
+            window.dispatchEvent(new MessageEvent('message', {
+              data: ${JSON.stringify(payload)}
+            }));
+            true;
+          `);
+        };
+        if (pushTokenRef.current) {
+          sendFCMToken(pushTokenRef.current);
+        } else {
+          registerForPushNotifications().then(() => {
+            if (pushTokenRef.current) sendFCMToken(pushTokenRef.current);
+          });
+        }
+        return;
+      }
       if (
         data.type === "REQUEST_NOTIFICATION_PERMISSION" ||
         data.type === "REQUEST_NOTIFICATIONS"
