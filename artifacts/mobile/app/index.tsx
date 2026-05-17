@@ -16,6 +16,7 @@ import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import Colors from "@/constants/colors";
 import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
@@ -248,7 +249,7 @@ export default function HomeScreen() {
     }
   };
 
-  const handleMessage = (event: any) => {
+  const handleMessage = async (event: any) => {
     const raw = event.nativeEvent.data;
     if (raw === "REQUEST_NOTIFICATIONS") {
       registerForPushNotifications();
@@ -256,6 +257,24 @@ export default function HomeScreen() {
     }
     try {
       const data = JSON.parse(raw);
+      if (data.type === "GOOGLE_LOGIN_REQUEST") {
+        const redirectScheme = "calisteniapremiada";
+        const authUrl = `https://calisteniapremiada.com/api/auth/google/xiaomi/start?redirectScheme=${redirectScheme}`;
+        const result = await WebBrowser.openAuthSessionAsync(authUrl, `${redirectScheme}://`);
+        if (result.type === "success" && result.url) {
+          const parsed = Linking.parse(result.url);
+          const token = parsed.queryParams?.token as string | undefined;
+          const udata = parsed.queryParams?.udata as string | undefined;
+          if (token) {
+            const callbackPath = `/auth-callback?token=${encodeURIComponent(token)}${udata ? `&udata=${encodeURIComponent(udata)}` : ""}`;
+            webViewRef.current?.injectJavaScript(`
+              window.location.href = ${JSON.stringify(callbackPath)};
+              true;
+            `);
+          }
+        }
+        return;
+      }
       if (data.type === "REQUEST_FCM_TOKEN") {
         const sendFCMToken = (token: string) => {
           const payload = JSON.stringify({ type: "FCM_TOKEN", token });
