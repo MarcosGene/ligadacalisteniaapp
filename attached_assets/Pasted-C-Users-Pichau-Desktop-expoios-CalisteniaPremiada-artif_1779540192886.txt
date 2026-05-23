@@ -1,0 +1,48 @@
+C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo\bin\cli config --json exited with non-zero code: 1
+    Error: build command failed.
+
+C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile>npx expo config
+PluginError: Unable to resolve a valid config plugin for expo-web-browser.
+• main export of expo-web-browser does not appear to be a config plugin: the following error was thrown when importing C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo-web-browser\app.plugin.js: Cannot find module './utils'
+Require stack:
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo-web-browser\plugin\build\withWebBrowserAndroid.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo-web-browser\plugin\build\withWebBrowser.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo-web-browser\app.plugin.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config-plugins\build\utils\plugin-resolver.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config-plugins\build\plugins\withStaticPlugin.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config-plugins\build\plugins\withPlugins.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config-plugins\build\index.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config\build\plugins\withConfigPlugins.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config\build\Config.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config\build\index.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo\node_modules\@expo\cli\build\src\config\configAsync.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo\node_modules\@expo\cli\build\src\config\index.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo\node_modules\@expo\cli\build\bin\cli
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo\bin\cli MODULE_NOT_FOUND
+Verify that expo-web-browser includes a config plugin. If it does not, then remove the entry from plugins in your app config file. Learn more: https://docs.expo.dev/guides/config-plugins/
+Error: Cannot find module './utils'
+Require stack:
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo-web-browser\plugin\build\withWebBrowserAndroid.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo-web-browser\plugin\build\withWebBrowser.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo-web-browser\app.plugin.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config-plugins\build\utils\plugin-resolver.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config-plugins\build\plugins\withStaticPlugin.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config-plugins\build\plugins\withPlugins.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config-plugins\build\index.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config\build\plugins\withConfigPlugins.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config\build\Config.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\@expo\config\build\index.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo\node_modules\@expo\cli\build\src\config\configAsync.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo\node_modules\@expo\cli\build\src\config\index.js
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo\node_modules\@expo\cli\build\bin\cli
+- C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo\bin\cli
+    at Function._resolveFilename (node:internal/modules/cjs/loader:1383:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1025:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1030:22)
+    at Function._load (node:internal/modules/cjs/loader:1192:37)
+    at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:237:24)
+    at Module.require (node:internal/modules/cjs/loader:1463:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (C:\Users\Pichau\Desktop\expoios\CalisteniaPremiada\artifacts\mobile\node_modules\expo-web-browser\plugin\build\withWebBrowserAndroid.js:10:17)
+    at Module._compile (node:internal/modules/cjs/loader:1706:14)
