@@ -1,0 +1,86 @@
+É 1 arquivo, app/index.tsx, com 2 correções:
+
+  ---
+  Correção 1 — Bug principal (por que Android não recebe notificação)
+
+  Encontre no injectedJavaScript do <WebView> este bloco:
+
+  // Override Notification API para funcionar no WebView nativo
+  if (!window.Notification) {
+    window.Notification = function(title, options) {};
+    window.Notification.permission = 'granted';
+    window.Notification.requestPermission = function() {
+      try { window.ReactNativeWebView.postMessage('REQUEST_NOTIFICATIONS'); } catch(e) {}
+      return Promise.resolve('granted');
+    };
+    Object.defineProperty(window.Notification, 'permission', {
+      get: function() { return 'granted'; }
+    });
+  }
+
+  Substitua por:
+
+  // Override Notification API — SEMPRE no WebView nativo (push é tratado via FCM/Expo, não Web Push)
+  (function() {
+    var notifRequestPermission = function() {
+      try { window.ReactNativeWebView.postMessage('REQUEST_NOTIFICATIONS'); } catch(e) {}
+      return Promise.resolve('granted');
+    };
+    if (typeof window.Notification !== 'undefined') {
+      // Notification existe no WebView Chrome mas permission pode ser 'denied'/'default' — sobrescrever
+      try {
+        Object.defineProperty(window.Notification, 'permission', {
+          get: function() { return 'granted'; },
+          configurable: true
+        });
+      } catch(e) {}
+      window.Notification.requestPermission = notifRequestPermission;
+    } else {
+      // Sem API Notification — criar do zero
+      window.Notification = function(title, options) {};
+      window.Notification.requestPermission = notifRequestPermission;
+      try {
+        Object.defineProperty(window.Notification, 'permission', {
+          get: function() { return 'granted'; },
+          configurable: true
+        });
+      } catch(e) {
+        window.Notification.permission = 'granted';
+      }
+    }
+  })();
+
+  Por que isso quebrava: No Android WebView moderno (Chrome 88+), window.Notification já existe. O if
+  (!window.Notification) nunca entrava, então Notification.permission ficava como 'denied' ou 'default'. O web app via
+  esse valor e mostrava a tela vermelha "🚫 Reinstalar App", bloqueando 100% dos usuários Android.
+
+  ---
+  Correção 2 — Tipo correto do token (secundária)
+
+  Encontre dentro do handleMessage, o bloco if (data.type === "REQUEST_FCM_TOKEN"):
+
+  const sendFCMToken = (token: string) => {
+    const payload = JSON.stringify({ type: "FCM_TOKEN", token });
+    webViewRef.current?.injectJavaScript(`
+      window.dispatchEvent(new MessageEvent('message', {
+        data: ${JSON.stringify(payload)}
+      }));
+      true;
+    `);
+  };
+
+  Substitua por:
+
+  const sendFCMToken = (token: string) => {
+    // Usa EXPO_PUSH_TOKEN para ExponentPushToken (não FCM_TOKEN, que o servidor tenta enviar via Firebase Admin)
+    const isExpo = token.startsWith("ExponentPushToken") || token.startsWith("ExpoPushToken");
+    const payload = JSON.stringify({ type: isExpo ? "EXPO_PUSH_TOKEN" : "FCM_TOKEN", token });
+    webViewRef.current?.injectJavaScript(`
+      window.dispatchEvent(new MessageEvent('message', {
+        data: ${JSON.stringify(payload)}
+      }));
+      true;
+    `);
+  };
+
+  ---

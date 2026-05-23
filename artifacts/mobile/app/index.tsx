@@ -277,7 +277,8 @@ export default function HomeScreen() {
       }
       if (data.type === "REQUEST_FCM_TOKEN") {
         const sendFCMToken = (token: string) => {
-          const payload = JSON.stringify({ type: "FCM_TOKEN", token });
+          const isExpo = token.startsWith("ExponentPushToken") || token.startsWith("ExpoPushToken");
+          const payload = JSON.stringify({ type: isExpo ? "EXPO_PUSH_TOKEN" : "FCM_TOKEN", token });
           webViewRef.current?.injectJavaScript(`
             window.dispatchEvent(new MessageEvent('message', {
               data: ${JSON.stringify(payload)}
@@ -652,18 +653,33 @@ export default function HomeScreen() {
                   try { window.ReactNativeWebView.postMessage('ERROR:' + msg + ' at ' + src + ':' + line); } catch(e) {}
                 };
 
-                // Override Notification API para funcionar no WebView nativo
-                if (!window.Notification) {
-                  window.Notification = function(title, options) {};
-                  window.Notification.permission = 'granted';
-                  window.Notification.requestPermission = function() {
+                // Override Notification API — SEMPRE no WebView nativo (push é tratado via FCM/Expo, não Web Push)
+                (function() {
+                  var notifRequestPermission = function() {
                     try { window.ReactNativeWebView.postMessage('REQUEST_NOTIFICATIONS'); } catch(e) {}
                     return Promise.resolve('granted');
                   };
-                  Object.defineProperty(window.Notification, 'permission', {
-                    get: function() { return 'granted'; }
-                  });
-                }
+                  if (typeof window.Notification !== 'undefined') {
+                    try {
+                      Object.defineProperty(window.Notification, 'permission', {
+                        get: function() { return 'granted'; },
+                        configurable: true
+                      });
+                    } catch(e) {}
+                    window.Notification.requestPermission = notifRequestPermission;
+                  } else {
+                    window.Notification = function(title, options) {};
+                    window.Notification.requestPermission = notifRequestPermission;
+                    try {
+                      Object.defineProperty(window.Notification, 'permission', {
+                        get: function() { return 'granted'; },
+                        configurable: true
+                      });
+                    } catch(e) {
+                      window.Notification.permission = 'granted';
+                    }
+                  }
+                })();
 
                 function hidePWAPrompts() {
                   var selectors = [
