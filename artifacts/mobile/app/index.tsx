@@ -46,6 +46,7 @@ const RC_ENTITLEMENT = "premium";
 let rcConfigured = false;
 function configureRevenueCat() {
   if (rcConfigured) return;
+  if (Platform.OS === "web") return;
   try {
     if (__DEV__) {
       try {
