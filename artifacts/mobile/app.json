@@ -27,6 +27,7 @@
       }
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "package": "com.calisteniapremiada.app",
       "versionCode": 11014,
       "minSdkVersion": 21,

@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "314496507825",
+    "project_id": "calisteniapremiada-3f239",
+    "storage_bucket": "calisteniapremiada-3f239.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:314496507825:android:0aa5fa5a2ca489f7646790",
+        "android_client_info": {
+          "package_name": "com.calisteniapremiada.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "314496507825-0j67vlmad440oefe144tt6pgo2fd52b1.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB2TsR5EqLDqR-Cyrws0W_WZnq5BcwYui8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "314496507825-0j67vlmad440oefe144tt6pgo2fd52b1.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

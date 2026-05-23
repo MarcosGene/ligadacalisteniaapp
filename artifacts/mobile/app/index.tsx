@@ -77,7 +77,9 @@ export default function HomeScreen() {
   const pushTokenRef = useRef<string | null>(null);
 
   const registerForPushNotifications = async () => {
-    if (!Device.isDevice) return;
+    if (!Device.isDevice) {
+      return;
+    }
     if (Platform.OS === "android") {
       try {
         await PermissionsAndroid.request(
@@ -96,7 +98,17 @@ export default function HomeScreen() {
       const { status } = await Notifications.requestPermissionsAsync();
       finalStatus = status;
     }
-    if (finalStatus !== "granted") return;
+    if (finalStatus !== "granted") {
+      // Notify web app that permission was denied
+      webViewRef.current?.injectJavaScript(`
+        window.__pushPermissionDenied = true;
+        if (typeof window.onPushPermissionResult === 'function') {
+          window.onPushPermissionResult({ granted: false });
+        }
+        true;
+      `);
+      return;
+    }
     try {
       const projectId = Constants.expoConfig?.extra?.eas?.projectId;
       const tokenData = await Notifications.getExpoPushTokenAsync(
@@ -105,7 +117,15 @@ export default function HomeScreen() {
       const token = tokenData.data;
       pushTokenRef.current = token;
       injectPushToken();
-    } catch (e) {}
+    } catch (e) {
+      // Notify web app of failure
+      webViewRef.current?.injectJavaScript(`
+        if (typeof window.onPushPermissionResult === 'function') {
+          window.onPushPermissionResult({ granted: true, tokenError: true });
+        }
+        true;
+      `);
+    }
   };
 
   const injectPushToken = () => {
@@ -654,33 +674,68 @@ export default function HomeScreen() {
                   try { window.ReactNativeWebView.postMessage('ERROR:' + msg + ' at ' + src + ':' + line); } catch(e) {}
                 };
 
+                // Flag para o site saber que está dentro do app nativo
+                window.__isNativeApp = true;
+                window.__isAndroid = ${Platform.OS === "android"};
+                window.__isIOS = ${Platform.OS === "ios"};
+
                 // Override Notification API — SEMPRE no WebView nativo (push é tratado via FCM/Expo, não Web Push)
                 (function() {
                   var notifRequestPermission = function() {
                     try { window.ReactNativeWebView.postMessage('REQUEST_NOTIFICATIONS'); } catch(e) {}
                     return Promise.resolve('granted');
                   };
-                  if (typeof window.Notification !== 'undefined') {
-                    try {
-                      Object.defineProperty(window.Notification, 'permission', {
-                        get: function() { return 'granted'; },
-                        configurable: true
-                      });
-                    } catch(e) {}
-                    window.Notification.requestPermission = notifRequestPermission;
-                  } else {
-                    window.Notification = function(title, options) {};
-                    window.Notification.requestPermission = notifRequestPermission;
-                    try {
-                      Object.defineProperty(window.Notification, 'permission', {
-                        get: function() { return 'granted'; },
-                        configurable: true
-                      });
-                    } catch(e) {
-                      window.Notification.permission = 'granted';
+
+                  // Criar ou sobrescrever Notification completamente
+                  try {
+                    var FakeNotification = function(title, options) {};
+                    FakeNotification.requestPermission = notifRequestPermission;
+                    FakeNotification.permission = 'granted';
+                    Object.defineProperty(FakeNotification, 'permission', {
+                      get: function() { return 'granted'; },
+                      configurable: true,
+                      enumerable: true
+                    });
+                    window.Notification = FakeNotification;
+                  } catch(e) {
+                    // Fallback: tentar sobrescrever propriedades individualmente
+                    if (typeof window.Notification !== 'undefined') {
+                      try {
+                        Object.defineProperty(window.Notification, 'permission', {
+                          get: function() { return 'granted'; },
+                          configurable: true
+                        });
+                      } catch(e2) {}
+                      window.Notification.requestPermission = notifRequestPermission;
                     }
                   }
+
+                  // Interceptar também via ServiceWorker pushManager (alguns sites usam isso)
+                  if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+                    navigator.serviceWorker.ready.then(function(reg) {
+                      if (reg.pushManager) {
+                        var origSubscribe = reg.pushManager.subscribe;
+                        reg.pushManager.subscribe = function() {
+                          window.ReactNativeWebView.postMessage('REQUEST_NOTIFICATIONS');
+                          return Promise.resolve({ endpoint: 'native-app', toJSON: function() { return {}; } });
+                        };
+                      }
+                    }).catch(function(){});
+                  }
                 })();
+
+                // Função global que o site pode chamar diretamente
+                window.requestNativeNotifications = function(options) {
+                  if (options && options.idToken && options.apiUrl) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                      type: 'REQUEST_NOTIFICATION_PERMISSION',
+                      idToken: options.idToken,
+                      apiUrl: options.apiUrl
+                    }));
+                  } else {
+                    window.ReactNativeWebView.postMessage('REQUEST_NOTIFICATIONS');
+                  }
+                };
 
                 function hidePWAPrompts() {
                   var selectors = [
